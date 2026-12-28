@@ -1,0 +1,12 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DataTemplate x:Key="CafeLogo">
+        <Viewbox Width="34" Height="34">
+            <Canvas Width="36" Height="36">
+                <Path Data="M3,12 L27,12 L27,19 C27,33 3,33 3,19Z" Fill="#16644C" />
+                <Path Data="M26,14 C37,12 35,23 26,23 M5,31 H26 M12,8 C15,6 9,4 13,1 M19,8 C22,6 16,4 20,1"
+                      Stroke="#16644C" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            </Canvas>
+        </Viewbox>
+    </DataTemplate>
+</ResourceDictionary>

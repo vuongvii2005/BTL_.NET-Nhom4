@@ -1,0 +1,147 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DataTemplate x:Key="CashierView">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="60*" />
+                <ColumnDefinition Width="40*" MinWidth="336" />
+            </Grid.ColumnDefinitions>
+
+            <DockPanel Margin="0,0,24,0">
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                    <TextBlock Text="Số ly" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <TextBox Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}"
+                             Width="62" TextAlignment="Center" Margin="0,0,14,0" />
+                    <Button Content="Thêm vào đơn" Command="{Binding AddCommand}" Height="44" />
+                </DockPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="Chọn đồ uống" Style="{StaticResource Title}" />
+                        <ListBox x:Name="MenuList" ItemsSource="{Binding Menu}" SelectedItem="{Binding Product}"
+                                 Style="{StaticResource OptionList}" Margin="-3,13,-3,14">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="2,9,2,11">
+                                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Drink}" />
+                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,4,0,2" />
+                                        <TextBlock Text="{Binding Price, StringFormat={}{0:N0} đ}" FontSize="13" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition Width="3*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="Cỡ ly (L +5.000 đ)" Style="{StaticResource Label}" />
+                                <ListBox ItemsSource="{Binding Sizes}" SelectedItem="{Binding Size}"
+                                         Style="{StaticResource OptionList}" Margin="-3" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Mức đường" Style="{StaticResource Label}" />
+                                <ListBox ItemsSource="{Binding SugarLevels}" SelectedItem="{Binding Sugar}"
+                                         Style="{StaticResource OptionList}" Margin="-3">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding StringFormat={}{0}%}" /></DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="Lượng đá" Style="{StaticResource Label}" Margin="0,12,0,6" />
+                        <ListBox ItemsSource="{Binding IceLevels}" SelectedItem="{Binding Ice}"
+                                 Style="{StaticResource OptionList}" Margin="-3" />
+                        <CheckBox IsChecked="{Binding Pearls}" Content="Thêm trân châu (+5.000 đ/ly)"
+                                  Margin="0,16" VerticalContentAlignment="Center" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+
+            <Border Grid.Column="1" BorderBrush="{StaticResource Rule}" BorderThickness="1,0,0,0" Padding="22,0,0,0">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Cups, StringFormat={}{0} ly}"
+                                   VerticalAlignment="Center" Foreground="{StaticResource Muted}" />
+                        <TextBlock Text="Đơn hiện tại" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </DockPanel>
+
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource Rule}" Padding="0,14">
+                            <DockPanel>
+                                <TextBlock Text="Tổng tiền" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Total, StringFormat={}{0:N0} đ}" FontSize="26"
+                                           FontWeight="SemiBold" HorizontalAlignment="Right" />
+                            </DockPanel>
+                        </Border>
+                        <TextBlock Text="Tiền khách đưa (đồng)" Style="{StaticResource Label}" />
+                        <TextBox Text="{Binding Cash, UpdateSourceTrigger=PropertyChanged}" FontSize="16" TextAlignment="Right" />
+                        <UniformGrid Columns="4" Margin="-2,6,-2,0">
+                            <Button Content="Vừa đủ" Style="{StaticResource Secondary}" Margin="2"
+                                    Command="{Binding CashCommand}" CommandParameter="{Binding Total}" />
+                            <Button Content="50.000" Style="{StaticResource Secondary}" Margin="2"
+                                    Command="{Binding CashCommand}" CommandParameter="50000" />
+                            <Button Content="100.000" Style="{StaticResource Secondary}" Margin="2"
+                                    Command="{Binding CashCommand}" CommandParameter="100000" />
+                            <Button Content="200.000" Style="{StaticResource Secondary}" Margin="2"
+                                    Command="{Binding CashCommand}" CommandParameter="200000" />
+                        </UniformGrid>
+                        <TextBlock Text="{Binding ChangeText}" Foreground="{StaticResource Muted}" Margin="0,10,0,0" />
+                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" MinHeight="21" Margin="0,4,0,10" />
+                        <Button Content="Thanh toán tiền mặt" Command="{Binding PayCommand}" Height="44"
+                                Background="{StaticResource Accent}" IsEnabled="{Binding ElementName=Lines, Path=HasItems}" />
+                    </StackPanel>
+
+                    <Grid>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ElementName=Lines, Path=HasItems}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="&#xE8EF;" FontFamily="Segoe MDL2 Assets" FontSize="34"
+                                       Foreground="#8B9B90" HorizontalAlignment="Center" Margin="0,0,0,12" />
+                            <TextBlock Text="Chưa có món trong đơn" TextAlignment="Center" FontWeight="SemiBold" />
+                            <TextBlock Text="Chọn đồ uống rồi bấm Thêm vào đơn." Margin="0,4,0,0"
+                                       FontSize="13" TextAlignment="Center" Foreground="{StaticResource Muted}" />
+                        </StackPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="Lines" ItemsSource="{Binding Cart}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="0,10" BorderThickness="0,0,0,1" BorderBrush="{StaticResource Rule}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="×" FontSize="17" Padding="8,2"
+                                                        ToolTip="Xóa dòng" Style="{StaticResource Secondary}" VerticalAlignment="Center"
+                                                        Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding}" />
+                                                <StackPanel>
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Amount, StringFormat={}{0:N0} đ}" FontWeight="SemiBold" />
+                                                        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
+                                                            <Run Text="{Binding Quantity, Mode=OneWay}" /> × <Run Text="{Binding Name, Mode=OneWay}" />
+                                                        </TextBlock>
+                                                    </DockPanel>
+                                                    <TextBlock Text="{Binding Options}" TextWrapping="Wrap" FontSize="13"
+                                                               Margin="0,4,0,0" Foreground="{StaticResource Muted}" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DataTemplate>
+</ResourceDictionary>
