@@ -6,6 +6,7 @@ namespace MocCafe.Services;
 
 public static class VietQr
 {
+    // Tạo ảnh QR cho màn hình thanh toán. Thu ngân vẫn phải kiểm tra tiền về.
     public static byte[] Image(string bin, string account, decimal amount)
     {
         using var qr = QRCodeGenerator.GenerateQrCode(Payload(bin, account, amount), QRCodeGenerator.ECCLevel.M);

@@ -5,6 +5,7 @@ namespace MocCafe.Repositories;
 
 public sealed class CatalogRepository(Session session) : ICatalogRepository
 {
+    // Thu ngân cần số lượng tồn để bán hàng, chỉ quản lý mới xem được giá vốn.
     public Catalog GetCatalog() => session.Read(session.CanSell, db => Load(db, session.IsManager));
 
     private static List<Ingredient> Ingredients(Sql db, bool includeCost)
@@ -15,6 +16,7 @@ public sealed class CatalogRepository(Session session) : ICatalogRepository
     internal static Catalog Load(Sql db, bool includeCost)
     {
         var ingredients = Ingredients(db, includeCost);
+        // Gom các dòng công thức theo mã món để gắn vào từng Product bên dưới.
         var recipes = db.List($"SELECT MonId,NguyenLieuId,DinhLuong,DinhLuongL FROM CongThuc ORDER BY NguyenLieuId",
             r => (Product: r.GetInt32(0), Part: new Portion(r.GetInt32(1), r.GetInt32(2), r.GetInt32(3))))
             .ToLookup(p => p.Product, p => p.Part);
@@ -123,11 +125,13 @@ public sealed class CatalogRepository(Session session) : ICatalogRepository
             throw new InvalidOperationException("Kiểm tra số lượng, đơn giá và ghi chú.");
         var item = Ingredients(db, true).SingleOrDefault(i => i.Id == ingredientId)
             ?? throw new InvalidOperationException("Không tìm thấy nguyên liệu.");
+        // Nếu có người vừa bán hoặc nhập thêm hàng thì phải kiểm tra lại số tồn trước khi lưu.
         if (item.Stock != before) throw new InvalidOperationException("Tồn kho đã thay đổi. Hãy tải lại.");
         int delta = type switch
         {
             MovementType.Receive => quantity,
             MovementType.Waste => -quantity,
+            // Ví dụ sổ ghi 10, đếm được 8 thì phiếu kiểm kho ghi -2.
             MovementType.Count => quantity - item.Stock,
             _ => throw new InvalidOperationException("Loại phiếu không hợp lệ.")
         };
@@ -140,10 +144,12 @@ public sealed class CatalogRepository(Session session) : ICatalogRepository
                 throw new InvalidOperationException("Chọn nhà cung cấp đang giao dịch.");
             if (item.Stock > 0 && item.Cost == null)
                 throw new InvalidOperationException("Cần nhập giá vốn tồn đầu trước khi tính bình quân.");
+            // Giá vốn mới bằng tổng tiền hàng cũ và hàng mới chia cho tổng số lượng.
             cost = decimal.Round((item.Stock * (cost ?? 0) + quantity * price) / (item.Stock + delta), 4);
         }
         string reason = type == MovementType.Receive ? "Nhập hàng" : type == MovementType.Count ? "Kiểm kho" : "Xuất hủy";
         if (note.Length > 0) reason += " · " + note;
+        // Cập nhật tồn kho và lưu một dòng vào PhieuKho để xem lại ở Thẻ kho.
         db.Execute($"UPDATE NguyenLieu SET Ton=Ton+{delta},GiaVon={cost} WHERE Id={item.Id}");
         db.Execute($"""
             INSERT INTO PhieuKho(NguyenLieuId,NhanVienId,BienDong,ThoiGian,LyDo,NhaCungCapId,DonGia)

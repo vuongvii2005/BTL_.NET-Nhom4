@@ -26,6 +26,7 @@ public sealed class SalesRepository(Session session) : ISalesRepository
 
     public List<(int TableId, SoldLine Line)> OpenLines() => session.Read(session.CanSell, db => OpenLines(db, null));
 
+    // Số ly chưa thanh toán = số ly đã gọi - số ly đã thu trong ChiTietThu.
     private static List<(int TableId, SoldLine Line)> OpenLines(Sql db, int? tableId) => db.List($"""
         SELECT l.Id,l.DonId,l.TenLucBan,l.CoLy,l.MucDuong,l.Da,l.TenTopping,l.GhiChu,
             (l.SoLuong-COALESCE((SELECT SUM(t.SoLuong) FROM ChiTietThu t WHERE t.DongId=l.Id),0)),
@@ -70,6 +71,7 @@ public sealed class SalesRepository(Session session) : ISalesRepository
 
     public void Advance(Ticket ticket) => session.Write(session.CanMake, db =>
     {
+        // Chỉ chuyển bước nếu trạng thái trong database vẫn giống trên màn hình.
         if (ticket.Status >= OrderStatus.Delivered || db.Execute($"""
             UPDATE DonHang SET TrangThai={(ticket.Status + 1).ToString()}
             WHERE Id={ticket.Id} AND TrangThai={ticket.Status.ToString()}
@@ -93,6 +95,7 @@ public sealed class SalesRepository(Session session) : ISalesRepository
         var saved = new List<SoldLine>();
         foreach (var line in lines)
         {
+            // Lưu giá lúc bán để sau này đổi giá món thì hóa đơn cũ vẫn đúng.
             decimal? cost = inventory.Cost(line);
             int id = db.Insert($"""
                 INSERT INTO DongMon(DonId,MonId,TenLucBan,CoLy,MucDuong,Da,TranChau,SoLuong,
@@ -119,6 +122,7 @@ public sealed class SalesRepository(Session session) : ISalesRepository
         int receipt = 0;
         session.Write(session.CanSell, db =>
         {
+            // Cùng một RequestId thì chỉ thu một lần, kể cả khi bấm lại.
             if (db.Count($"SELECT COUNT(*) FROM HoaDon WHERE YeuCau={checkout.RequestId}") > 0)
                 throw new InvalidOperationException("Yêu cầu này đã thanh toán. Hãy xem lại hóa đơn.");
             int shift = session.RequireShift(db);
@@ -128,6 +132,7 @@ public sealed class SalesRepository(Session session) : ISalesRepository
             if (checkout.Served.Count > 0)
             {
                 if (!table.HasValue) throw new InvalidOperationException("Chọn bàn cần thanh toán.");
+                // Đọc lại số ly còn trên bàn phòng khi quầy khác vừa tách hóa đơn.
                 var outstanding = OpenLines(db, table).ToDictionary(x => x.Line.Id, x => x.Line);
                 foreach (var requested in checkout.Served)
                 {
@@ -137,6 +142,7 @@ public sealed class SalesRepository(Session session) : ISalesRepository
                     lines.Add(line with { Quantity = requested.Quantity });
                 }
             }
+            // Chỉ món mới cần tạo phiếu. Món đã gửi pha chế thì đã trừ kho rồi.
             if (checkout.NewLines.Count > 0)
                 lines.AddRange(CreateTicket(db, shift, table, checkout.NewLines));
             if (lines.Count == 0) throw new InvalidOperationException("Chưa chọn món thanh toán.");
@@ -158,6 +164,7 @@ public sealed class SalesRepository(Session session) : ISalesRepository
                 """);
             foreach (var line in lines)
                 db.Execute($"INSERT INTO ChiTietThu(HoaDonId,DongId,SoLuong) VALUES({receipt},{line.Id},{line.Quantity})");
+            // Nếu còn dù chỉ một ly chưa thu tiền thì vẫn để đơn mở.
             foreach (int id in lines.Select(l => l.TicketId).Distinct())
                 db.Execute($"""
                     UPDATE DonHang SET DaThu=1 WHERE Id={id} AND NOT EXISTS (
@@ -170,6 +177,7 @@ public sealed class SalesRepository(Session session) : ISalesRepository
         return receipt;
     }
 
+    // Tab Hóa đơn và Tổng quan dùng chung truy vấn này. Thu ngân chỉ thấy ca đang mở của mình.
     public List<Receipt> Sales(DateTime from, DateTime to, int? shiftId = null) => session.Read(session.CanSell, db =>
     {
         if (to < from) throw new InvalidOperationException("Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.");
@@ -180,7 +188,8 @@ public sealed class SalesRepository(Session session) : ISalesRepository
             FROM HoaDon h JOIN ChiTietThu t ON t.HoaDonId=h.Id JOIN DongMon l ON t.DongId=l.Id
             JOIN CaLam c ON c.Id=h.CaId JOIN NhanVien n ON n.Id=c.NhanVienId LEFT JOIN KhachHang k ON k.Id=h.KhachId
             WHERE h.GioThu>={from.Date} AND h.GioThu<{to.Date.AddDays(1)}
-                AND ({shiftId} IS NULL OR h.CaId={shiftId}) AND ({session.IsManager} OR n.Id={session.User.Id})
+                AND ({shiftId} IS NULL OR h.CaId={shiftId})
+                AND ({session.IsManager} OR (n.Id={session.User.Id} AND c.Dong IS NULL))
             ORDER BY h.Id DESC,l.Id
             """, r => (Item: Line(r, session.IsManager),
                 Bill: new Receipt(r.GetInt32(11),r.GetDateTime(12),r.GetInt32(13),r.GetInt32(24),r.GetString(14),r.GetString(15),

@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     {
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("vi-VN");
         InitializeComponent();
+        // Khi đang xem pha chế trên MySQL, cứ 8 giây lấy lại danh sách đơn.
         _queueTimer.Tick += (_, _) =>
         {
             if (!KitchenTab.IsSelected || DataContext is not MainViewModel vm || vm.Session.IsDemo) return;
@@ -39,6 +40,7 @@ public partial class MainWindow : Window
     {
         try
         {
+            // Muốn xem app kết nối database nào thì vào Helpers/DbConnection.cs.
             (_database, _bin, _account) = DbConnection.OpenStore();
             ShowLogin();
         }
@@ -85,10 +87,13 @@ public partial class MainWindow : Window
                 LoginTitle.Text = "Đăng nhập";
                 LoginButton.Content = "Đăng nhập";
             }
+            // AccountService kiểm tra tài khoản rồi trả về phiên đăng nhập.
             var session = _accounts!.SignIn(Login.Text, Password.Password);
             var main = new MainViewModel(session, _bin, _account);
+            // Kết ca xong, MainViewModel gọi SignOut để quay lại màn hình đăng nhập.
             main.SignOut += ShowLogin;
             main.Cashier.TableSelected += () => Sections.SelectedItem = CashierTab;
+            // Từ đây, các Binding ở MainWindow.xaml lấy dữ liệu từ main.
             DataContext = main;
             _queueTimer.Start();
             LoginPanel.Visibility = Visibility.Collapsed;

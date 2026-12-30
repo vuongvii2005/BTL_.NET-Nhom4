@@ -27,13 +27,6 @@ public sealed record CafeTable(int Id, string Area, string Name)
 public sealed record Ticket(int Id, DateTime Time, string Location, OrderStatus Status, IReadOnlyList<SoldLine> Lines)
 {
     public string Details => string.Join(Environment.NewLine, Lines.Select(line => line.Description));
-    public string State => Status switch
-    {
-        OrderStatus.Waiting => "Chờ pha",
-        OrderStatus.Making => "Đang pha",
-        OrderStatus.Ready => "Chờ giao",
-        _ => "Đã giao"
-    };
     public string NextAction => Status switch
     {
         OrderStatus.Waiting => "Bắt đầu pha",

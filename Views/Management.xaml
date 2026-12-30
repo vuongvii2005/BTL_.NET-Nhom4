@@ -8,10 +8,10 @@
             </DockPanel>
             <DataGrid ItemsSource="{Binding Employees}">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Họ tên" Binding="{Binding Name, TargetNullValue=—}" Width="1.5*"/>
-                    <DataGridTextColumn Header="Tài khoản" Binding="{Binding Login, TargetNullValue=—}" Width="*"/>
+                    <DataGridTextColumn Header="Họ tên" Binding="{Binding Name, TargetNullValue=—}" Width="1.5*" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="Tài khoản" Binding="{Binding Login, TargetNullValue=—}" Width="*" ElementStyle="{StaticResource CellText}"/>
                     <DataGridTextColumn Header="Vai trò" Binding="{Binding RoleName, TargetNullValue=—}" Width="*"/>
-                    <DataGridTextColumn Header="Trạng thái" Binding="{Binding Status, TargetNullValue=—}" Width="*"/>
+                    <DataGridTextColumn Header="Trạng thái" Binding="{Binding Status, TargetNullValue=—}" Width="*" ElementStyle="{StaticResource CellText}"/>
                     <DataGridTemplateColumn Width="72">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
@@ -24,19 +24,26 @@
             </DataGrid>
         </DockPanel>
     </DataTemplate>
+    <!-- Tab Khách hàng dùng CustomerSearch của MainViewModel để tìm theo tên hoặc số điện thoại. -->
     <DataTemplate x:Key="CustomerView">
         <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
                 <Button DockPanel.Dock="Right" Content="Thêm khách" Command="{Binding Customer}"/>
                 <TextBlock Text="Khách hàng" Style="{StaticResource Title}"/>
             </DockPanel>
-            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="Tìm theo tên hoặc điện thoại · Tích 1 điểm mỗi 10.000 đ thực trả trên một hóa đơn"/>
-            <TextBox DockPanel.Dock="Top" Text="{Binding CustomerSearch, UpdateSourceTrigger=PropertyChanged}"
-                     Width="300" HorizontalAlignment="Left" AutomationProperties.Name="Tìm khách hàng" Margin="0,0,0,10"/>
-            <DataGrid ItemsSource="{Binding Customers}">
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="Tìm theo tên hoặc số điện thoại"/>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <TextBox Text="{Binding CustomerSearch, UpdateSourceTrigger=PropertyChanged}" Width="320"
+                         AutomationProperties.Name="Tìm theo tên hoặc số điện thoại"/>
+                <TextBlock Text="{Binding Items.Count, ElementName=CustomerList, StringFormat='{}{0} kết quả'}"
+                           VerticalAlignment="Center" Margin="14,0" AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
+            <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Label}" Margin="0,12,0,0"
+                       Text="Tích 1 điểm mỗi 10.000 đ thực trả trên một hóa đơn."/>
+            <DataGrid x:Name="CustomerList" ItemsSource="{Binding Customers}">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Họ tên" Binding="{Binding Name, TargetNullValue=—}" Width="1.5*"/>
-                    <DataGridTextColumn Header="Điện thoại" Binding="{Binding Phone, TargetNullValue=—}" Width="*"/>
+                    <DataGridTextColumn Header="Họ tên" Binding="{Binding Name, TargetNullValue=—}" Width="1.5*" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="Điện thoại" Binding="{Binding Phone, TargetNullValue=—}" Width="*" ElementStyle="{StaticResource CellText}"/>
                     <DataGridTextColumn Header="Điểm" Binding="{Binding Points, StringFormat={}{0:N0}, TargetNullValue=—}" Width="*"
                                         HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
                     <DataGridTemplateColumn Width="72">
@@ -59,14 +66,14 @@
             </DockPanel>
             <DataGrid ItemsSource="{Binding Cashier.Promotions}">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Mã" Binding="{Binding Code, TargetNullValue=—}" Width="*"/>
+                    <DataGridTextColumn Header="Mã" Binding="{Binding Code, TargetNullValue=—}" Width="*" ElementStyle="{StaticResource CellText}"/>
                     <DataGridTextColumn Header="Giảm (%)" Binding="{Binding Percent, StringFormat={}{0:N0}, TargetNullValue=—}" Width="90"
                                         HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
                     <DataGridTextColumn Header="Tối thiểu (đ)" Binding="{Binding Minimum, StringFormat={}{0:N0}, TargetNullValue=—}" Width="*"
                                         HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
                     <DataGridTextColumn Header="Từ ngày" Binding="{Binding From, StringFormat={}{0:dd/MM/yyyy}, TargetNullValue=—}" Width="100"/>
                     <DataGridTextColumn Header="Đến hết" Binding="{Binding To, StringFormat={}{0:dd/MM/yyyy}, TargetNullValue=—}" Width="100"/>
-                    <DataGridTextColumn Header="Trạng thái" Binding="{Binding Status, TargetNullValue=—}" Width="*"/>
+                    <DataGridTextColumn Header="Trạng thái" Binding="{Binding Status, TargetNullValue=—}" Width="*" ElementStyle="{StaticResource CellText}"/>
                     <DataGridTemplateColumn Width="72">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
@@ -85,26 +92,31 @@
                 <Button DockPanel.Dock="Right" Content="{Binding ShiftAction}" Command="{Binding ChangeShift}"/>
                 <TextBlock Text="Ca làm việc" Style="{StaticResource Title}"/>
             </DockPanel>
-            <DataGrid ItemsSource="{Binding Shifts}">
+            <DataGrid ItemsSource="{Binding Shifts}" RowDetailsVisibilityMode="Visible">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Ca" Binding="{Binding Id, TargetNullValue=—}" Width="60"/>
-                    <DataGridTextColumn Header="Nhân viên" Binding="{Binding Name, TargetNullValue=—}" Width="130"/>
-                    <DataGridTextColumn Header="Mở ca" Binding="{Binding Opened, StringFormat={}{0:dd/MM/yy HH:mm}, TargetNullValue=—}" Width="120"/>
-                    <DataGridTextColumn Header="Đóng ca" Binding="{Binding Closed, StringFormat={}{0:dd/MM/yy HH:mm}, TargetNullValue=—}" Width="120"/>
-                    <DataGridTextColumn Header="Đầu ca" Binding="{Binding Opening, StringFormat={}{0:N0}, TargetNullValue=—}" Width="115"
-                                        HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
-                    <DataGridTextColumn Header="Tiền mặt" Binding="{Binding Cash, StringFormat={}{0:N0}, TargetNullValue=—}" Width="115"
-                                        HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
-                    <DataGridTextColumn Header="Chuyển khoản" Binding="{Binding Transfer, StringFormat={}{0:N0}, TargetNullValue=—}" Width="115"
-                                        HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
-                    <DataGridTextColumn Header="Dự kiến" Binding="{Binding Expected, StringFormat={}{0:N0}, TargetNullValue=—}" Width="115"
-                                        HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
-                    <DataGridTextColumn Header="Đếm được" Binding="{Binding Counted, StringFormat={}{0:N0}, TargetNullValue=—}" Width="115"
-                                        HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
-                    <DataGridTextColumn Header="Chênh lệch" Binding="{Binding Difference, StringFormat={}{0:N0}, TargetNullValue=—}" Width="115"
-                                        HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
-                    <DataGridTextColumn Header="Ghi chú" Binding="{Binding Note, TargetNullValue=—}" Width="200"/>
+                    <DataGridTextColumn Header="Ca" Binding="{Binding Id}" Width="52" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="Nhân viên" Binding="{Binding Name}" Width="1.2*" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="Mở ca" Binding="{Binding Opened, StringFormat={}{0:dd/MM/yy HH:mm}}" Width="88" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="Đóng ca" Binding="{Binding Closed, StringFormat={}{0:dd/MM/yy HH:mm}, TargetNullValue='Đang mở'}" Width="88" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="Dự kiến (đ)" Binding="{Binding Expected, StringFormat={}{0:N0}}"
+                                        Width="*" MinWidth="106" HeaderStyle="{StaticResource NumberHeader}" CellStyle="{StaticResource AmountCell}"/>
+                    <DataGridTextColumn Header="Đếm được (đ)" Binding="{Binding Counted, StringFormat={}{0:N0}, TargetNullValue=—}"
+                                        Width="*" MinWidth="106" HeaderStyle="{StaticResource NumberHeader}" CellStyle="{StaticResource AmountCell}"/>
+                    <DataGridTextColumn Header="Chênh lệch (đ)" Binding="{Binding Difference, StringFormat={}{0:N0}, TargetNullValue=—}"
+                                        Width="*" MinWidth="106" HeaderStyle="{StaticResource NumberHeader}" CellStyle="{StaticResource AmountCell}"/>
                 </DataGrid.Columns>
+                <DataGrid.RowDetailsTemplate>
+                    <DataTemplate>
+                        <StackPanel Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Margin="0,0,0,12">
+                            <WrapPanel Margin="8,0">
+                                <TextBlock Text="{Binding Opening, StringFormat='Đầu ca  {0:N0} đ'}" Margin="0,0,24,0"/>
+                                <TextBlock Text="{Binding Cash, StringFormat='Bán tiền mặt  {0:N0} đ'}" Margin="0,0,24,0"/>
+                                <TextBlock Text="{Binding Transfer, StringFormat='Chuyển khoản  {0:N0} đ'}"/>
+                            </WrapPanel>
+                            <TextBlock Text="{Binding Note}" Style="{StaticResource Notice}" Margin="8,4,8,0" Foreground="{StaticResource Muted}"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </DataGrid.RowDetailsTemplate>
             </DataGrid>
         </DockPanel>
     </DataTemplate>
@@ -116,9 +128,9 @@
             </DockPanel>
             <DataGrid ItemsSource="{Binding Suppliers}">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Tên nhà cung cấp" Binding="{Binding Name, TargetNullValue=—}" Width="1.6*"/>
-                    <DataGridTextColumn Header="Điện thoại" Binding="{Binding Phone, TargetNullValue=—}" Width="*"/>
-                    <DataGridTextColumn Header="Trạng thái" Binding="{Binding Status, TargetNullValue=—}" Width="*"/>
+                    <DataGridTextColumn Header="Tên nhà cung cấp" Binding="{Binding Name, TargetNullValue=—}" Width="1.6*" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="Điện thoại" Binding="{Binding Phone, TargetNullValue=—}" Width="*" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="Trạng thái" Binding="{Binding Status, TargetNullValue=—}" Width="*" ElementStyle="{StaticResource CellText}"/>
                     <DataGridTemplateColumn Width="72">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>

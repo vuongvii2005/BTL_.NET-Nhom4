@@ -11,6 +11,7 @@ public sealed record Payment(decimal Subtotal, decimal Discount, int PointsUsed,
         Validate.Money(subtotal);
         if (promo != null && (!promo.Current || promo.Minimum > subtotal))
             throw new InvalidOperationException("Khuyến mãi hết hiệu lực hoặc đơn chưa đủ giá trị tối thiểu.");
+        // Giảm theo khuyến mãi trước, sau đó mới trừ điểm khách muốn dùng.
         decimal discount = decimal.Round(subtotal * (promo?.Percent ?? 0) / 100, 0, MidpointRounding.AwayFromZero);
         if (points < 0 || points > (customer?.Points ?? 0) || points * 1000m > subtotal - discount)
             throw new InvalidOperationException("Điểm sử dụng vượt số dư hoặc số tiền phải trả.");

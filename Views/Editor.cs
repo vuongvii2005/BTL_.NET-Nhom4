@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace MocCafe.Views;
@@ -10,7 +11,8 @@ namespace MocCafe.Views;
 internal sealed class Editor : Window
 {
     private readonly StackPanel _fields = new();
-    private readonly TextBlock _error = new() { Foreground = Brushes.Firebrick, TextWrapping = TextWrapping.Wrap };
+    private readonly StackPanel _footer = new() { Margin = new Thickness(0, 14, 0, 0) };
+    private readonly TextBlock _error = new() { Foreground = Brushes.Firebrick };
     private readonly Button _accept = new() { MinWidth = 104 };
 
     public Editor(string title, string action = "Lưu", double width = 456)
@@ -26,22 +28,29 @@ internal sealed class Editor : Window
         Language = Owner.Language;
         Foreground = (Brush)FindResource("Ink");
         var root = new DockPanel { Margin = new Thickness(24) };
-        var caption = new TextBlock { Text = title, Style = (Style)FindResource("Title"), TextWrapping = TextWrapping.Wrap };
+        var caption = new ScrollViewer
+        {
+            MaxHeight = 84, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = new TextBlock { Text = title, Style = (Style)FindResource("Title"), TextWrapping = TextWrapping.Wrap }
+        };
         DockPanel.SetDock(caption, Dock.Top);
         root.Children.Add(caption);
-        var footer = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
-        DockPanel.SetDock(footer, Dock.Bottom);
-        root.Children.Add(footer);
-        footer.Children.Add(_error);
+        DockPanel.SetDock(_footer, Dock.Bottom);
+        root.Children.Add(_footer);
+        _error.Style = (Style)FindResource("Notice");
+        _footer.Children.Add(_error);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 8, 0, 0) };
-        footer.Children.Add(buttons);
+        _footer.Children.Add(buttons);
         buttons.Children.Add(new Button { Content = "Đóng", IsCancel = true,
             Style = (Style)FindResource("Secondary"), Margin = new Thickness(0, 0, 10, 0), MinWidth = 80 });
         _accept.Content = action;
         _accept.IsDefault = true;
         buttons.Children.Add(_accept);
-        root.Children.Add(new ScrollViewer { Content = _fields, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        var scroll = new ScrollViewer { Content = _fields, Focusable = false, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        KeyboardNavigation.SetTabNavigation(scroll, KeyboardNavigationMode.Local);
+        KeyboardNavigation.SetTabIndex(scroll, 0);
+        root.Children.Add(scroll);
         Content = root;
     }
 
@@ -49,8 +58,10 @@ internal sealed class Editor : Window
     {
         if (label.Length > 0)
         {
-            _fields.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 13, 0, 5),
-                TextWrapping = TextWrapping.Wrap, Foreground = (Brush)FindResource("Muted") });
+            var caption = new TextBlock { Text = label, Margin = new Thickness(0, 13, 0, 5),
+                TextWrapping = TextWrapping.Wrap, Foreground = (Brush)FindResource("Muted") };
+            caption.SetBinding(VisibilityProperty, new System.Windows.Data.Binding(nameof(Visibility)) { Source = control });
+            _fields.Children.Add(caption);
             AutomationProperties.SetName(control, label);
         }
         _fields.Children.Add(control);
@@ -63,13 +74,22 @@ internal sealed class Editor : Window
     public TextBox Input(string label, object? value = null, int max = 100)
         => Field(label, new TextBox { Text = Convert.ToString(value, CultureInfo.InvariantCulture) ?? "", MaxLength = max });
 
-    public MoneyInput ShiftCash(string label)
+    public void ClearError() => _error.Text = "";
+
+    public TextBlock Summary()
     {
+        var summary = new TextBlock { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+        _footer.Children.Insert(0, summary);
+        return summary;
+    }
+
+    public MoneyInput CashInput(string label, bool focusOnOpen = true)
+    {
+        // Đang nhập tiền mà nhấn Enter thì không tự thu tiền hoặc chốt ca.
         _accept.IsDefault = false;
-        _accept.MinHeight = 44;
         var cash = Field(label, new MoneyInput { Style = (Style)FindResource(typeof(TextBox)) });
-        cash.TextChanged += (_, _) => _error.Text = "";
-        ContentRendered += (_, _) => { cash.Focus(); cash.SelectAll(); };
+        cash.TextChanged += (_, _) => ClearError();
+        if (focusOnOpen) ContentRendered += (_, _) => { cash.Focus(); cash.SelectAll(); };
         return cash;
     }
 
@@ -82,7 +102,7 @@ internal sealed class Editor : Window
         new ComboBox { ItemsSource = choices.ToArray(), SelectedIndex = index, MaxDropDownHeight = 260 });
 
     public DatePicker Date(string label, DateTime date)
-        => Field(label, new DatePicker { SelectedDate = date, Height = 34 });
+        => Field(label, new DatePicker { SelectedDate = date });
 
     public static int Integer(TextBox box)
         => int.TryParse(box.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int value)
@@ -100,16 +120,29 @@ internal sealed class Editor : Window
     public static DateTime ReadDate(DatePicker date) => date.SelectedDate
         ?? throw new InvalidOperationException("Vui lòng chọn ngày.");
 
+    public void ShowInfo()
+    {
+        _accept.Visibility = Visibility.Collapsed;
+        ShowDialog();
+    }
+
     public bool Submit(Action save)
     {
         _accept.Click += (_, _) =>
         {
+            if (!_accept.IsEnabled) return;
+            _accept.IsEnabled = false;
             try
             {
+                // Chạy hàm truyền vào Submit. Lưu thành công mới đóng form.
                 save();
                 DialogResult = true;
             }
-            catch (InvalidOperationException ex) { _error.Text = ex.Message; }
+            catch (InvalidOperationException ex)
+            {
+                _error.Text = ex.Message;
+                _accept.IsEnabled = true;
+            }
         };
         return ShowDialog() == true;
     }

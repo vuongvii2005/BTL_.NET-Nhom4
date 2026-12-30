@@ -42,6 +42,7 @@ public sealed class InventoryService(Catalog catalog)
             if (line.Quantity is < 1 or > 99) throw new InvalidOperationException("Nhập từ 1 đến 99 ly mỗi dòng.");
             foreach (var (id, amount) in PerCup(line))
             {
+                // Nhiều món có thể dùng chung một nguyên liệu nên phải cộng dồn cả đơn.
                 long total = required.GetValueOrDefault(id) + (long)amount * line.Quantity;
                 if (total > _stock[id].Stock) throw new InvalidOperationException($"Không đủ {_stock[id].Name}.");
                 required[id] = (int)total;
@@ -50,6 +51,7 @@ public sealed class InventoryService(Catalog catalog)
         return required;
     }
 
+    // Nguyên liệu nào đủ pha ít ly nhất thì lấy số đó làm số ly còn bán được.
     public int Available(OrderLine line, IReadOnlyDictionary<int, int> reserved)
         => PerCup(line).Min(p => Math.Max(0, _stock[p.Key].Stock - reserved.GetValueOrDefault(p.Key)) / p.Value);
 

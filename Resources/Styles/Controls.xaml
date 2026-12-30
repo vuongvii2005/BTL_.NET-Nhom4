@@ -4,10 +4,51 @@
     <SolidColorBrush x:Key="Muted" Color="#5D6B65" />
     <SolidColorBrush x:Key="Accent" Color="#136349" />
     <SolidColorBrush x:Key="Rule" Color="#E2E8E4" />
+    <SolidColorBrush x:Key="InputBorder" Color="#71827A" />
+
+    <Style TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False"/>
+    </Style>
+    <Style TargetType="ScrollViewer">
+        <Setter Property="FocusVisualStyle">
+            <Setter.Value>
+                <Style TargetType="Control">
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate>
+                                <Border Margin="-2" BorderBrush="{StaticResource Accent}" BorderThickness="2" CornerRadius="4"/>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="{x:Static SystemParameters.FocusVisualStyleKey}" TargetType="Control">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border BorderBrush="White" BorderThickness="2" CornerRadius="6">
+                        <Border BorderBrush="{StaticResource Accent}" BorderThickness="2" CornerRadius="4"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <Style x:Key="Title" TargetType="TextBlock">
         <Setter Property="FontSize" Value="24" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style x:Key="Notice" TargetType="TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="AutomationProperties.LiveSetting" Value="Polite"/>
+        <Style.Triggers>
+            <Trigger Property="Text" Value="">
+                <Setter Property="Visibility" Value="Collapsed"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
     <Style x:Key="Label" TargetType="TextBlock">
         <Setter Property="FontSize" Value="13" />
@@ -15,6 +56,8 @@
         <Setter Property="Margin" Value="0,0,0,6" />
     </Style>
     <Style TargetType="Button">
+        <Setter Property="MinWidth" Value="44" />
+        <Setter Property="MinHeight" Value="44" />
         <Setter Property="Background" Value="{StaticResource Ink}" />
         <Setter Property="Foreground" Value="White" />
         <Setter Property="Cursor" Value="Hand" />
@@ -49,21 +92,26 @@
         <Setter Property="Padding" Value="8,7" />
         <Setter Property="FontSize" Value="13" />
     </Style>
+    <Style x:Key="Danger" TargetType="Button" BasedOn="{StaticResource Secondary}">
+        <Setter Property="Foreground" Value="#942C1B" />
+        <Setter Property="Background" Value="#FCEDE9" />
+    </Style>
     <Style TargetType="TextBox">
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Padding" Value="8,4" />
-        <Setter Property="Height" Value="38" />
-        <Setter Property="BorderBrush" Value="#BECBC4" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="BorderBrush" Value="{StaticResource InputBorder}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border BorderThickness="1" CornerRadius="6" Background="White"
+                    <Border x:Name="Input" BorderThickness="1" CornerRadius="6" Background="White"
                             BorderBrush="{TemplateBinding BorderBrush}">
                         <ScrollViewer x:Name="PART_ContentHost" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+                            <Setter TargetName="Input" Property="BorderThickness" Value="2" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -86,7 +134,7 @@
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
                                 <Border x:Name="Tile" Margin="3" CornerRadius="8" BorderThickness="1"
-                                        Background="White" BorderBrush="#D7DFD9" MinHeight="36">
+                                        Background="White" BorderBrush="{StaticResource InputBorder}" MinHeight="44">
                                     <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"
                                                       TextBlock.TextAlignment="Center" />
                                 </Border>
@@ -113,9 +161,9 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="Row" Background="Transparent" Margin="10,1" Padding="12,8" CornerRadius="7">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="17" Margin="0,1,12,0"
+                    <Border x:Name="Row" Background="Transparent" Margin="6,1" Padding="8,6" MinHeight="44" CornerRadius="7">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="17" Margin="0,1,8,0"
                                        VerticalAlignment="Center" Text="{TemplateBinding Tag}" />
                             <ContentPresenter x:Name="TitleText" ContentSource="Header" />
                         </StackPanel>
@@ -133,6 +181,36 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <Style x:Key="GridCell" TargetType="DataGridCell">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Border Background="{TemplateBinding Background}" Padding="8,4">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="#EFF5F1" />
+                <Setter Property="Foreground" Value="{StaticResource Ink}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="AmountCell" TargetType="DataGridCell" BasedOn="{StaticResource GridCell}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Border Background="{TemplateBinding Background}" Padding="6,4">
+                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right">
+                            <ContentPresenter/>
+                        </Viewbox>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <Style TargetType="DataGrid">
         <Setter Property="IsReadOnly" Value="True" />
         <Setter Property="AutoGenerateColumns" Value="False" />
@@ -141,58 +219,67 @@
         <Setter Property="Background" Value="White" />
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
         <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource Rule}" />
-        <Setter Property="RowHeight" Value="44" />
+        <Setter Property="MinRowHeight" Value="52" />
         <Setter Property="ColumnWidth" Value="*" />
-        <Setter Property="CellStyle">
-            <Setter.Value>
-                <Style TargetType="DataGridCell">
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="DataGridCell">
-                                <Border Background="{TemplateBinding Background}" Padding="10,0">
-                                    <ContentPresenter VerticalAlignment="Center" />
-                                </Border>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                    <Style.Triggers>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="#EFF5F1" />
-                            <Setter Property="Foreground" Value="{StaticResource Ink}" />
-                        </Trigger>
-                    </Style.Triggers>
-                </Style>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="CellStyle" Value="{StaticResource GridCell}" />
     </Style>
     <Style x:Key="ColumnHeader" TargetType="DataGridColumnHeader">
         <Setter Property="Background" Value="White" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="BorderBrush" Value="{StaticResource Rule}" />
         <Setter Property="Foreground" Value="{StaticResource Muted}" />
-        <Setter Property="Padding" Value="10,12" />
+        <Setter Property="Padding" Value="8,12" />
         <Setter Property="FontSize" Value="13" />
     </Style>
     <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource ColumnHeader}" />
     <Style x:Key="NumberHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource ColumnHeader}">
         <Setter Property="HorizontalContentAlignment" Value="Right" />
     </Style>
-    <Style x:Key="Number" TargetType="TextBlock">
+    <Style x:Key="CellText" TargetType="TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="Number" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
         <Setter Property="TextAlignment" Value="Right" />
     </Style>
     <BooleanToVisibilityConverter x:Key="Visible" />
+    <Style TargetType="DatePicker">
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DatePicker">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/>
+                            <ColumnDefinition Width="44"/>
+                        </Grid.ColumnDefinitions>
+                        <Border BorderBrush="{StaticResource InputBorder}" BorderThickness="1" CornerRadius="6,0,0,6">
+                            <DatePickerTextBox x:Name="PART_TextBox" Margin="4,2" VerticalContentAlignment="Center" BorderThickness="0"
+                                               AutomationProperties.Name="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}"/>
+                        </Border>
+                        <Button Grid.Column="1" x:Name="PART_Button" Content="&#xE787;" FontFamily="Segoe MDL2 Assets"
+                                FontSize="18" Style="{StaticResource Secondary}" ToolTip="Mở lịch" AutomationProperties.Name="Mở lịch"/>
+                        <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" StaysOpen="False"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="CheckBox">
+        <Setter Property="MinHeight" Value="44"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
     <Style TargetType="ComboBox">
-        <Setter Property="Height" Value="36" />
+        <Setter Property="MinHeight" Value="44" />
         <Setter Property="Padding" Value="8,4" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Background" Value="White" />
-        <Setter Property="BorderBrush" Value="#BECBC4" />
+        <Setter Property="BorderBrush" Value="{StaticResource InputBorder}" />
     </Style>
     <Style TargetType="PasswordBox">
-        <Setter Property="Height" Value="38" />
+        <Setter Property="MinHeight" Value="44" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Padding" Value="8,4" />
-        <Setter Property="BorderBrush" Value="#BECBC4" />
+        <Setter Property="BorderBrush" Value="{StaticResource InputBorder}" />
     </Style>
     <Style x:Key="Subhead" TargetType="TextBlock">
         <Setter Property="FontSize" Value="17" />
@@ -201,6 +288,5 @@
     </Style>
     <Style x:Key="Action" TargetType="Button" BasedOn="{StaticResource Secondary}">
         <Setter Property="Margin" Value="4,0" />
-        <Setter Property="MinWidth" Value="34" />
     </Style>
 </ResourceDictionary>

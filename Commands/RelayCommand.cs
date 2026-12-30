@@ -10,6 +10,7 @@ public sealed class RelayCommand(Action<object?> execute) : ICommand
     public bool CanExecute(object? parameter) => true;
     public void Execute(object? parameter)
     {
+        // Bấm nút thì CommandParameter trong XAML được truyền vào hàm bên ViewModel.
         try { execute(parameter); }
         catch (InvalidOperationException ex)
         {

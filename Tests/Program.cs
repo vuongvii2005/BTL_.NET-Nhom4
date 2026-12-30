@@ -17,6 +17,7 @@ static void Reject(Action action, string label)
     throw new Exception("Expected rejection: " + label);
 }
 
+// Bình thường test chạy trên SQLite trong RAM. Chỉ dùng MySQL khi có MOCCAFE_TEST_DB.
 static CafeDatabase Open()
 {
     if (Environment.GetEnvironmentVariable("MOCCAFE_TEST_DB") is not string connection)
@@ -39,6 +40,8 @@ var cashTest = new Thread(() =>
     input.Select(2, 1);
     input.SelectedText = "5";
     Check(input.Value == 1550000, "edit grouped cash");
+    input.Text = "100000";
+    Check(input.Text == "100.000" && input.Value - 80000 == 20000, "quick cash amount and change");
     input.Text = "999.999.999.999";
     Check(input.Value == 999999999999m, "maximum shift cash");
     input.Text = "1000000000000";
@@ -62,7 +65,9 @@ owner.SaveEmployee(0, "Pha chế", "bar", Role.PhaChe, false, secret);
 owner.SaveEmployee(0, "Thu ngân", "cashier", Role.NhanVien, false, secret);
 var kitchen = accounts.SignIn("bar", secret);
 var cashier = accounts.SignIn("cashier", secret);
-Check(new MainViewModel(cashier).NeedsOpeningShift, "prompt cashier on login");
+var cashierScreen = new MainViewModel(cashier);
+Check(cashierScreen.NeedsOpeningShift, "prompt cashier on login");
+Check(!cashierScreen.Cashier.CanPay && cashierScreen.Cashier.OrderHint.Contains("Mở ca"), "closed shift hint");
 Check(!new MainViewModel(kitchen).NeedsOpeningShift, "skip kitchen shift prompt");
 var admin = new CatalogRepository(owner);
 var sales = new SalesRepository(cashier);
@@ -93,7 +98,10 @@ Check(amounts[3] == 76 && amounts[4] == 30 && amounts[5] == 60 && amounts[7] == 
 Check(mix.Amount == 70000 && inventory.Cost(mix) == 1090, "cost and total");
 Reject(() => sales.Send(1, [line]), "shift required");
 cashier.OpenShift(500000);
-Check(!new MainViewModel(cashier).NeedsOpeningShift, "resume open shift without prompt");
+cashierScreen = new MainViewModel(cashier);
+Check(!cashierScreen.NeedsOpeningShift, "resume open shift without prompt");
+cashierScreen.Cashier.Select(1);
+Check(!cashierScreen.Cashier.CanSplit && cashierScreen.Cashier.OrderHint.Contains("Chọn đồ uống"), "empty table hint");
 Check(new MainViewModel(owner).NeedsOpeningShift, "another cashier's shift does not suppress manager prompt");
 Reject(() => cashier.OpenShift(0), "one open shift");
 int shiftId = cashier.Shifts().Single().Id;
@@ -102,12 +110,21 @@ Reject(() => sales.Pay(cashBill with { Received = 30000 }), "underpayment");
 Reject(() => sales.Send(1, [line with { Quantity = 26 }]), "insufficient inventory");
 Check(admin.Movements(1).Count == 0 && sales.Pending().Count == 0, "rollback after failed payment");
 sales.Send(1, [line]);
+cashierScreen.Reload.Execute(null);
+Check(cashierScreen.Cashier.CanSplit && !cashierScreen.Cashier.CanSend &&
+    cashierScreen.Cashier.OrderHint.Contains("Thêm món"), "served table allows splitting and explains sending");
 sales.Send(2, [mix]);
+var kitchenScreen = new MainViewModel(kitchen);
+Check(kitchenScreen.Waiting.Count() == 2 && !kitchenScreen.Making.Any() && !kitchenScreen.Ready.Any(), "kitchen waiting lane");
 var ticket = bar.Pending().First();
 Reject(() => sales.Advance(ticket), "cashier cannot advance orders");
 bar.Advance(ticket);
+kitchenScreen.RefreshQueue();
+Check(kitchenScreen.Making.Single().Id == ticket.Id && kitchenScreen.Waiting.Count() == 1, "kitchen making lane");
 Reject(() => bar.Advance(ticket), "stale status");
 bar.Advance(bar.Pending().First());
+kitchenScreen.RefreshQueue();
+Check(kitchenScreen.Ready.Single().Id == ticket.Id, "kitchen ready lane");
 bar.Advance(bar.Pending().First());
 Check(bar.Pending().Count == 1 && sales.OpenLines().Count == 2, "delivery and payment are independent");
 var first = sales.OpenLines().Single(x => x.TableId == 1).Line;
@@ -115,19 +132,37 @@ sales.Move(1, 2, [first]);
 Check(sales.OpenLines().All(x => x.TableId == 2), "merge tables");
 var split = new Checkout(2, [], [first with { Quantity = 1 }], null, null, 0, PaymentMethod.Cash, 100000, 25000);
 sales.Pay(split);
+// Thử thu lại phần vừa tách để kiểm tra có bị tính tiền hai lần không.
 Reject(() => sales.Pay(split), "same request only once");
 Reject(() => sales.Pay(new Checkout(2, [], split.Served, null, null, 0, PaymentMethod.Cash, 100000, 25000)),
     "reject stale split from second cashier");
 var rest = sales.OpenLines().Select(x => x.Line).ToArray();
 Check(rest.Sum(x => x.Quantity) == 3, "split by cup");
-customers.SaveCustomer(0, "Linh", "0901234567");
+var cashierMembers = new CustomerRepository(cashier);
+cashierMembers.SaveCustomer(0, "Linh", "0901234567");
+Reject(() => new CustomerRepository(kitchen).SaveCustomer(0, "Hà", "0901234568"), "bar cannot add customers");
+cashierScreen.Reload.Execute(null);
+var counter = cashierScreen.Cashier;
+counter.Select(2);
+counter.CustomerPhone = "0901234567";
+Check(counter.SelectedCustomer?.Name == "Linh", "look up customer by phone");
+counter.Select(0);
+Check(counter.SelectedCustomer == null, "table customer not carried to takeaway");
+counter.Select(2);
+Check(counter.SelectedCustomer?.Phone == "0901234567", "return to table customer");
+counter.ChangeCustomer.Execute(null);
+Check(counter.CustomerPhone == "" && counter.SelectedCustomer == null, "clear customer selection");
+counter.CustomerPhone = "0901234567";
 customers.SavePromotion(new(0, "MOC10", 10, 30000, DateTime.Today, DateTime.Today, true));
 var promo = customers.Promotions().Single();
 Reject(() => Payment.Quote(20000, promo, null, 0), "promo minimum");
 Reject(() => Payment.Quote(50000, promo with { To = DateTime.Today.AddDays(-1) }, null, 0), "promo expiry");
 var member = customers.Customers().Single();
+Reject(() => cashierMembers.SaveCustomer(member.Id, "Đổi tên", member.Phone), "cashier cannot edit customers");
 var transfer = new Checkout(2, [], rest, member, promo, 0, PaymentMethod.Transfer, 85500, 85500);
 sales.Pay(transfer);
+cashierScreen.Reload.Execute(null);
+Check(counter.SelectedCustomer == null, "clear customer when table paid elsewhere");
 Reject(() => sales.Pay(transfer), "double collection");
 Check(sales.OpenLines().Count == 0 && admin.Movements(1).Count == 2, "no duplicate deductions");
 member = customers.Customers().Single();
@@ -137,6 +172,14 @@ sales.Pay(cashBill with { Customer = member, Points = 5, ExpectedTotal = 45000 }
 Check(customers.Customers().Single().Points == 7, "deduct and earn points");
 var bills = sales.Sales(DateTime.Today, DateTime.Today);
 Check(bills.Count == 3 && bills.First().Change == 55000 && bills.First().Details.Contains("Tách đá"), "receipt history");
+cashierScreen.Reload.Execute(null);
+var history = cashierScreen.Report;
+history.Search = $"#{bills[0].Id:000}";
+Check(history.MatchCount == 1 && history.History.Single().Id == bills[0].Id, "find receipt by number");
+history.Search = "linh";
+Check(history.MatchCount == 2, "find receipts by customer");
+history.Search = "";
+Check(history.MatchCount == 3, "restore current shift history");
 var report = new SalesReport(new SalesRepository(owner).Sales(DateTime.Today, DateTime.Today, shiftId));
 Check(report.Revenue == 155500 && report.Cash == 70000 && report.Transfer == 85500 &&
     report.Cups == 6 && report.Profit == 150480, "report reconciliation");
@@ -147,7 +190,9 @@ var shift = cashier.Shifts().Single();
 Check(shift.Expected == 570000, "expected cash excludes transfers and change");
 cashier.CloseShift(shift.Id, 569000, "Bàn giao");
 Check(new MainViewModel(cashier).NeedsOpeningShift, "prompt again after closing shift");
-Check(cashier.Shifts().Single().Difference == -1000, "cash discrepancy");
+Check(owner.Shifts().Single(s => s.Id == shiftId).Difference == -1000, "cash discrepancy");
+Check(cashier.Shifts().Count == 0 && sales.Sales(DateTime.Today, DateTime.Today, shiftId).Count == 0,
+    "closed shift hidden from cashier even by id");
 Reject(() => sales.Pay(cashBill), "no sale after close");
 admin.SaveSupplier(new Supplier(0, "Nguồn", "0901234567", true));
 admin.AdjustStock(1, MovementType.Receive, 370, 20, admin.Suppliers().Single().Id, "", 370);
@@ -158,7 +203,11 @@ admin.AdjustStock(1, MovementType.Waste, 5, 0, null, "", 735);
 var bean = admin.GetCatalog().Ingredients.Single(i => i.Id == 1);
 Check(bean.Stock == 730 && bean.Cost == 15, "weighted cost and stock ledger");
 admin.SaveProduct(coffee with { Price = 30000 });
-Check(sales.Sales(DateTime.Today, DateTime.Today).First().Total == 45000, "preserve previous prices");
+Check(new SalesRepository(owner).Sales(DateTime.Today, DateTime.Today, shiftId).First().Total == 45000, "preserve previous prices");
+cashier.OpenShift(0);
+Check(cashier.Shifts().Single().Id != shiftId && sales.Sales(DateTime.Today, DateTime.Today).Count == 0,
+    "new shift cannot see prior receipts");
+cashier.CloseShift(cashier.Shifts().Single().Id, 0, "");
 owner.SaveEmployee(cashier.User.Id, "Thu ngân", "cashier", Role.NhanVien, true, "");
 Reject(() => cashier.OpenShift(0), "session revoked");
 var qr = VietQr.Payload("970436", "123456789", 50000);

@@ -3,21 +3,35 @@
     <DataTemplate x:Key="InventoryView">
         <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                <!-- Nút này gọi lệnh Ingredient trong MainViewModel để mở form thêm nguyên liệu. -->
                 <Button Content="Thêm nguyên liệu" Command="{Binding Ingredient}" DockPanel.Dock="Right"/>
                 <TextBlock Style="{StaticResource Title}" Text="Kho nguyên liệu"/>
             </DockPanel>
-            <WrapPanel DockPanel.Dock="Top" Margin="-4,0,0,16">
+            <WrapPanel DockPanel.Dock="Top" Margin="-4,0,0,16" ToolTipService.ShowOnDisabled="True">
+                <WrapPanel.Style>
+                    <Style TargetType="WrapPanel">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedItem, ElementName=Stock}" Value="{x:Null}">
+                                <Setter Property="IsEnabled" Value="False"/>
+                                <Setter Property="ToolTip" Value="Chọn nguyên liệu trong bảng trước khi thao tác."/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </WrapPanel.Style>
+                <!-- Bấm Nhập hàng thì CommandParameter gửi dòng đang chọn ở bảng Stock cho MainViewModel.Receive. -->
                 <Button Content="Nhập hàng" Command="{Binding Receive}" Style="{StaticResource Action}"
                         CommandParameter="{Binding SelectedItem, ElementName=Stock}"/>
                 <Button Content="Kiểm kho" Command="{Binding Count}" Style="{StaticResource Action}"
                         CommandParameter="{Binding SelectedItem, ElementName=Stock}"/>
-                <Button Content="Xuất hủy" Command="{Binding Waste}" Style="{StaticResource Action}"
-                        CommandParameter="{Binding SelectedItem, ElementName=Stock}"/>
+                <!-- Thẻ kho gọi MainViewModel.Ledger để xem lịch sử của nguyên liệu này. -->
                 <Button Content="Thẻ kho" Command="{Binding Ledger}" Style="{StaticResource Action}"
+                        CommandParameter="{Binding SelectedItem, ElementName=Stock}"/>
+                <Button Content="Xuất hủy" Command="{Binding Waste}" Style="{StaticResource Danger}" Margin="28,0,0,0"
                         CommandParameter="{Binding SelectedItem, ElementName=Stock}"/>
             </WrapPanel>
             <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Label}" Margin="0,12,0,0" TextWrapping="Wrap"
                        Text="Chọn một nguyên liệu để ghi phiếu. Giá vốn tính theo đơn vị cơ sở. Dấu — nghĩa là chưa có giá vốn."/>
+            <!-- MainViewModel.Refresh gọi CatalogRepository.GetCatalog để lấy dữ liệu cho bảng này. -->
             <DataGrid ItemsSource="{Binding Catalog.Ingredients}" x:Name="Stock">
                 <DataGrid.RowStyle>
                     <Style TargetType="DataGridRow">
@@ -30,18 +44,19 @@
                     </Style>
                 </DataGrid.RowStyle>
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Nguyên liệu" Binding="{Binding Name, TargetNullValue=—}" Width="1.6*"/>
-                    <DataGridTextColumn Header="Đơn vị" Binding="{Binding Unit, TargetNullValue=—}" Width="80"/>
+                    <DataGridTextColumn Header="Nguyên liệu" Binding="{Binding Name, TargetNullValue=—}" Width="1.6*" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="Đơn vị" Binding="{Binding Unit, TargetNullValue=—}" Width="80" ElementStyle="{StaticResource CellText}"/>
                     <DataGridTextColumn Header="Tồn kho" Binding="{Binding Stock, StringFormat={}{0:N0}, TargetNullValue=—}" Width="*"
                                         HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
                     <DataGridTextColumn Header="Ngưỡng" Binding="{Binding WarningLevel, StringFormat={}{0:N0}, TargetNullValue=—}" Width="*"
                                         HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
                     <DataGridTextColumn Header="Giá vốn (đ)" Binding="{Binding Cost, StringFormat={}{0:0.####}, TargetNullValue=—}" Width="1.2*"
                                         HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
-                    <DataGridTextColumn Header="Tình trạng" Binding="{Binding Status, TargetNullValue=—}" Width="*"/>
+                    <DataGridTextColumn Header="Tình trạng" Binding="{Binding Status, TargetNullValue=—}" Width="*" ElementStyle="{StaticResource CellText}"/>
                     <DataGridTemplateColumn Width="72">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
+                                <!-- Bấm Sửa thì truyền nguyên liệu của chính dòng này cho lệnh Ingredient. -->
                                 <Button Content="Sửa" Style="{StaticResource Secondary}" CommandParameter="{Binding}"
                                         Command="{Binding DataContext.Ingredient, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
                             </DataTemplate>

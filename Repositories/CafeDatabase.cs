@@ -56,6 +56,7 @@ public sealed class CafeDatabase : IDisposable
             using var mysql = IsDemo ? null : new MySqlConnection(_connection);
             mysql?.Open();
             DbConnection connection = (DbConnection?)mysql ?? _demo!;
+            // Gộp các lệnh SQL vào một giao dịch. Lỗi trước khi Commit thì bỏ hết thay đổi của lần này.
             using var transaction = connection.BeginTransaction();
             var db = new Sql(connection, transaction);
             // Một quán dùng chung khóa ghi để tránh hai quầy cùng thu một bàn hoặc mở hai ca.
@@ -89,6 +90,7 @@ internal sealed class Sql(DbConnection connection, DbTransaction transaction)
     {
         var command = connection.CreateCommand();
         command.Transaction = transaction;
+        // Ví dụ WHERE Id={id} sẽ thành WHERE Id=@p0, còn giá trị id được gửi riêng.
         var names = new string[query.ArgumentCount];
         for (int i = 0; i < names.Length; i++)
         {

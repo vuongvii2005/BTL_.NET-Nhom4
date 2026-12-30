@@ -13,15 +13,16 @@
                 <TextBlock Style="{StaticResource Title}" Text="Thực đơn và công thức"/>
             </DockPanel>
             <Grid Grid.Row="1">
+                <!-- Mỗi dòng là một món. Bấm Sửa thì MainViewModel chuyển món đó sang ManagementDialogs.Product. -->
                 <DataGrid ItemsSource="{Binding Catalog.Products}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Món" Binding="{Binding Name, TargetNullValue=—}" Width="1.6*"/>
-                        <DataGridTextColumn Header="Nhóm" Binding="{Binding Group, TargetNullValue=—}" Width="*"/>
+                        <DataGridTextColumn Header="Món" Binding="{Binding Name, TargetNullValue=—}" Width="1.6*" ElementStyle="{StaticResource CellText}"/>
+                        <DataGridTextColumn Header="Nhóm" Binding="{Binding Group, TargetNullValue=—}" Width="*" ElementStyle="{StaticResource CellText}"/>
                         <DataGridTextColumn Header="Cỡ M (đ)" Binding="{Binding Price, StringFormat={}{0:N0}, TargetNullValue=—}" Width="*"
                                             HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
                         <DataGridTextColumn Header="Cỡ L (đ)" Binding="{Binding LargePrice, StringFormat={}{0:N0}, TargetNullValue=—}" Width="*"
                                             HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
-                        <DataGridTextColumn Header="Trạng thái" Binding="{Binding Status, TargetNullValue=—}" Width="*"/>
+                        <DataGridTextColumn Header="Trạng thái" Binding="{Binding Status, TargetNullValue=—}" Width="*" ElementStyle="{StaticResource CellText}"/>
                         <DataGridTemplateColumn Width="72">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
@@ -40,12 +41,12 @@
             <Grid Grid.Row="3">
                 <DataGrid ItemsSource="{Binding Catalog.Toppings}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Tên" Binding="{Binding Name, TargetNullValue=—}" Width="1.6*"/>
+                        <DataGridTextColumn Header="Tên" Binding="{Binding Name, TargetNullValue=—}" Width="1.6*" ElementStyle="{StaticResource CellText}"/>
                         <DataGridTextColumn Header="Giá (đ)" Binding="{Binding Price, StringFormat={}{0:N0}, TargetNullValue=—}" Width="*"
                                             HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
                         <DataGridTextColumn Header="Định lượng" Binding="{Binding Amount, StringFormat={}{0:N0}, TargetNullValue=—}" Width="*"
                                             HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
-                        <DataGridTextColumn Header="Trạng thái" Binding="{Binding Status, TargetNullValue=—}" Width="*"/>
+                        <DataGridTextColumn Header="Trạng thái" Binding="{Binding Status, TargetNullValue=—}" Width="*" ElementStyle="{StaticResource CellText}"/>
                         <DataGridTemplateColumn Width="72">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>

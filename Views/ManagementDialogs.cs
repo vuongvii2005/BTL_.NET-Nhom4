@@ -27,20 +27,35 @@ internal sealed class ManagementDialogs(Session session, ICatalogRepository cata
             locked.IsChecked == true, password.Password));
     }
 
+    public static void ShowShift(Shift shift)
+    {
+        var form = new Editor($"Ca của tôi · #{shift.Id}");
+        form.Info($"{shift.Name} · Mở lúc {shift.Opened:HH:mm dd/MM/yyyy}");
+        ShiftAmounts(form, shift);
+        form.ShowInfo();
+    }
+
+    private static void ShiftAmounts(Editor form, Shift shift)
+    {
+        form.Info($"Đầu ca {shift.Opening:N0} đ    ·    Bán tiền mặt {shift.Cash:N0} đ\nChuyển khoản {shift.Transfer:N0} đ");
+        form.Info($"Tiền mặt dự kiến trong két   {shift.Expected:N0} đ").FontWeight = FontWeights.SemiBold;
+    }
+
     public bool Shift(Shift? shift)
     {
         var form = new Editor(shift == null ? "Mở ca bán hàng" : $"Bàn giao ca #{shift.Id}",
             shift == null ? "Mở ca" : "Kết ca");
+        // Chưa có ca thì nhập tiền đầu ca. Có ca rồi thì nhập tiền đếm được lúc kết ca.
         if (shift == null)
         {
-            var opening = form.ShiftCash("Tiền mặt đầu ca (đ)");
+            var opening = form.CashInput("Tiền mặt đầu ca (đ)");
             opening.Text = "0";
             return form.Submit(() => session.OpenShift(opening.Value));
         }
-        form.Info($"Đầu ca {shift.Opening:N0} đ    ·    Bán tiền mặt {shift.Cash:N0} đ\nChuyển khoản {shift.Transfer:N0} đ");
-        form.Info($"Tiền mặt dự kiến trong két   {shift.Expected:N0} đ").FontWeight = FontWeights.SemiBold;
-        var cash = form.ShiftCash("Tiền kiểm đếm thực tế (đ)");
+        ShiftAmounts(form, shift);
+        var cash = form.CashInput("Tiền kiểm đếm thực tế (đ)");
         var diff = form.Info("");
+        // Nhập tới đâu tính chênh lệch tới đó. Bấm Kết ca mới lưu.
         cash.TextChanged += (_, _) => diff.Text = cash.Amount is decimal value
             ? $"Chênh lệch   {value - shift.Expected:N0} đ" : "";
         var note = form.Input("Ghi chú bàn giao", "", 255);
@@ -55,12 +70,13 @@ internal sealed class ManagementDialogs(Session session, ICatalogRepository cata
         return form.Submit(() => sales.SaveTable(table?.Id ?? 0, area.Text.Trim(), name.Text.Trim()));
     }
 
-    public bool Customer(Customer? customer)
+    public string? Customer(Customer? customer, string? initialPhone = null)
     {
         var form = new Editor(customer == null ? "Thêm khách hàng" : "Cập nhật khách hàng");
         var name = form.Input("Họ tên", customer?.Name);
-        var phone = form.Input("Số điện thoại", customer?.Phone, 15);
-        return form.Submit(() => members.SaveCustomer(customer?.Id ?? 0, name.Text.Trim(), phone.Text.Trim()));
+        var phone = form.Input("Số điện thoại", customer?.Phone ?? initialPhone, 15);
+        return form.Submit(() => members.SaveCustomer(customer?.Id ?? 0, name.Text.Trim(), phone.Text.Trim()))
+            ? phone.Text.Trim() : null;
     }
 
     public bool Promotion(Promotion? promo)
@@ -116,6 +132,7 @@ internal sealed class ManagementDialogs(Session session, ICatalogRepository cata
             price = form.Input($"Đơn giá mỗi {item.Unit} (đ)", item.Cost, 14);
         }
         var note = form.Input("Ghi chú", "", 110);
+        // Bấm Ghi phiếu thì chuyển số lượng và tồn lúc mở form sang CatalogRepository.AdjustStock.
         return form.Submit(() => catalog.AdjustStock(item.Id, type, Editor.Integer(qty), price == null ? 0 : Editor.UnitCost(price),
             (supplier?.SelectedItem as Supplier)?.Id, note.Text.Trim(), item.Stock));
     }
@@ -123,6 +140,7 @@ internal sealed class ManagementDialogs(Session session, ICatalogRepository cata
     public void Ledger(Ingredient item)
     {
         var form = new Editor($"Thẻ kho · {item.Name}", "Xong", 680);
+        // Thẻ kho lấy lịch sử nhập, bán, kiểm và xuất hủy của nguyên liệu đang chọn.
         var moves = catalog.Movements(item.Id);
         if (moves.Count == 0) form.Info("Chưa phát sinh biến động.");
         foreach (var move in moves)
@@ -185,6 +203,7 @@ internal sealed class ManagementDialogs(Session session, ICatalogRepository cata
         var rows = new List<(int Id, TextBox M, TextBox L)>();
         foreach (var item in ingredients)
         {
+            // Tìm đúng nguyên liệu trong công thức để điền định lượng cỡ M và L.
             var part = product?.Recipe.SingleOrDefault(p => p.IngredientId == item.Id);
             var row = form.Field("", new DockPanel { Margin = new Thickness(0, 8, 0, 0) });
             TextBox Amount(string size, int value)

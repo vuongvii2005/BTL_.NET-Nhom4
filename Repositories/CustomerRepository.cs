@@ -18,7 +18,7 @@ public sealed class CustomerRepository(Session session)
         """, r => new Promotion(r.GetInt32(0), r.GetString(1), r.GetInt32(2), r.GetDecimal(3),
             r.GetDateTime(4), r.GetDateTime(5), r.GetBoolean(6)));
 
-    public void SaveCustomer(int id, string name, string phone) => session.Write(session.CanSell, db =>
+    public void SaveCustomer(int id, string name, string phone) => session.Write(id == 0 ? session.CanSell : session.IsManager, db =>
     {
         Validate.Text(name, 100);
         if (phone.Length is < 8 or > 15 || !phone.All(char.IsAsciiDigit))

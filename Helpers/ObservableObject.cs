@@ -7,6 +7,7 @@ public abstract class ObservableObject : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    // Notify(nameof(Menu)) cập nhật thực đơn, còn Notify("") cập nhật toàn bộ ViewModel.
     protected void Notify([CallerMemberName] string? name = null)
         => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 

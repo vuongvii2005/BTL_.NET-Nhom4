@@ -2,6 +2,7 @@ namespace MocCafe.Models;
 
 public sealed record Ingredient(int Id, string Name, string Unit, int Stock, int WarningLevel, decimal? Cost, bool IsSugar)
 {
+    // InventoryView.xaml dùng IsLow để đổi màu dòng nguyên liệu sắp hết.
     public bool IsLow => Stock <= WarningLevel;
     public string Status => Stock == 0 ? "Hết hàng" : IsLow ? "Sắp hết" : "Đủ hàng";
     public override string ToString() => $"{Name} ({Unit})";

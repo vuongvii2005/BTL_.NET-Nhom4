@@ -21,8 +21,9 @@
                                             Command="{Binding DataContext.Table, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                             CommandParameter="{Binding Table}"
                                             Visibility="{Binding DataContext.Session.IsManager, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Visible}}"/>
+                                    <!-- Chọn bàn sẽ gọi CashierViewModel.Select rồi chuyển sang tab Thu ngân. -->
                                     <Button Command="{Binding DataContext.Cashier.Choose, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            CommandParameter="{Binding Table}" Padding="6,22">
+                                            CommandParameter="{Binding Table}" Padding="6,22" AutomationProperties.Name="{Binding Table}">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource Secondary}">
                                                 <Setter Property="Background" Value="White"/>
@@ -35,8 +36,8 @@
                                             </Style>
                                         </Button.Style>
                                         <StackPanel>
-                                            <TextBlock Text="{Binding Table}" FontSize="16" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Status}" TextAlignment="Center" FontSize="18" Margin="0,8,0,0"/>
+                                            <TextBlock Text="{Binding Table}" FontSize="16" TextWrapping="Wrap" TextAlignment="Center"/>
+                                            <TextBlock Text="{Binding Status}" TextAlignment="Center" TextWrapping="Wrap" FontSize="18" Margin="0,8,0,0"/>
                                         </StackPanel>
                                     </Button>
                                 </DockPanel>

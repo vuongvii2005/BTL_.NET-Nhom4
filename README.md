@@ -61,8 +61,8 @@ Lần đầu chủ quán tự tạo tài khoản quản lý với mật khẩu t
 | Vai trò | Thao tác |
 |---|---|
 | Quản lý | Toàn bộ chức năng, báo cáo, giá vốn và phân quyền |
-| Thu ngân | Mở và kết ca của mình, bán hàng, phòng bàn, xem hàng chờ, hóa đơn của mình, khách hàng |
-| Pha chế | Xem hàng chờ và chuyển trạng thái chờ pha → đang pha → chờ giao → đã giao |
+| Thu ngân | 4 tab **Thu ngân**, **Phòng bàn**, **Pha chế** (chỉ xem) và **Hóa đơn** (tìm và in lại trong ca đang mở). Chọn **Ca của tôi** để xem tiền trong ca. |
+| Pha chế | Một màn hình gồm 3 cột **Chờ pha**, **Đang pha**, **Chờ giao**. Chọn **Đã giao khách** để đưa đơn ra khỏi hàng chờ. |
 
 Mỗi thu ngân có một ca mở. Đăng xuất không đóng ca. Tiền mặt dự kiến bằng tiền đầu ca cộng tiền bán hàng thu bằng tiền mặt sau giảm giá. Khoản chuyển khoản được đối soát riêng. Khi kết ca, nhập tiền đếm thực tế và ghi chú chênh lệch. Đơn chưa thu vẫn ở bàn và tính doanh thu vào ca nhận tiền.
 
@@ -72,7 +72,8 @@ Mỗi thu ngân có một ca mở. Đăng xuất không đóng ca. Tiền mặt 
 - **Phòng bàn** cho phép chọn bàn, gọi thêm và **Gửi pha chế** trước khi thu. Mỗi lượt gửi tạo một phiếu, lưu giá, giá vốn và trừ kho trong cùng giao dịch. Màn hình pha chế MySQL cập nhật mỗi 8 giây khi đang xem. Các màn hình khác có nút **Tải lại**.
 - **Chuyển / ghép** chuyển các món chưa thanh toán sang bàn khác. **Tách hóa đơn** cho phép thu một phần số ly của từng dòng. Gửi hết các món mới trước khi tách hoặc chuyển bàn. Khi đã thu hết, bàn tự trống. Thanh toán phần đã gửi không trừ kho lần hai.
 - **Thanh toán** có thể gửi món mới và thu tiền cùng lúc. Nhập tiền mặt để xem tiền thừa hoặc kiểm tra giao dịch chuyển khoản rồi xác nhận đã nhận tiền. Vào **Hóa đơn** để in phiếu hoặc chọn Microsoft Print to PDF nếu máy có hỗ trợ.
-- **Khách hàng** dùng số điện thoại duy nhất. Mỗi hóa đơn tích 1 điểm cho mỗi 10.000 đ thực thu, làm tròn xuống. Mỗi điểm dùng đổi 1.000 đ. Mỗi hóa đơn áp dụng tối đa một khuyến mãi còn hiệu lực và đủ mức tối thiểu. Hệ thống giảm theo phần trăm trước khi trừ điểm.
+- **Khách hàng** dùng số điện thoại duy nhất. Tại **Thu ngân**, nhập đủ số điện thoại để chọn khách hoặc dùng **Thêm khách** để tạo mới. Kiểm tra tên khách trước khi thu tiền. Chỉ quản lý được sửa hồ sơ khách hàng.
+- Mỗi hóa đơn tích 1 điểm cho mỗi 10.000 đ thực thu, làm tròn xuống. Mỗi điểm dùng đổi 1.000 đ. Mỗi hóa đơn áp dụng tối đa một khuyến mãi còn hiệu lực và đủ mức tối thiểu. Hệ thống giảm theo phần trăm trước khi trừ điểm.
 
 Để hiện VietQR, điền BIN ngân hàng 6 chữ số và số tài khoản nhận tiền trong file local. Giữ nguyên các số 0 đầu và kiểm tra bằng ứng dụng ngân hàng trước khi sử dụng. Mã được tạo tại máy cho số tiền cuối cùng. Phần mềm chưa tự xác nhận giao dịch ngân hàng.
 

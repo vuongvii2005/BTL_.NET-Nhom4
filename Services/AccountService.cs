@@ -48,6 +48,7 @@ public sealed class AccountService(CafeDatabase database)
             """, r => (User: ReadEmployee(r), Key: r.GetString(6))).SingleOrDefault());
         if (account.User == null || !Matches(password, account.Key))
             throw new InvalidOperationException("Sai tên đăng nhập, mật khẩu hoặc tài khoản đã khóa.");
+        // MainWindow chuyển phiên này cho MainViewModel để biết ai đang dùng app.
         return new Session(database, account.User);
     }
 

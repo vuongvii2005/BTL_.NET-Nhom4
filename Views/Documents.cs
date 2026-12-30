@@ -87,6 +87,7 @@ internal static class Documents
     private static string Cell(string text)
     {
         text = text.Trim();
+        // Thêm dấu nháy để Excel không hiểu nội dung ô là công thức.
         if (text.Length > 0 && "=+-@".Contains(text[0])) text = "'" + text;
         return "\"" + text.Replace("\"", "\"\"") + "\"";
     }

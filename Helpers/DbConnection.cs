@@ -9,9 +9,11 @@ public static class DbConnection
 {
     public static (CafeDatabase Database, string? Bin, string? Account) OpenStore()
     {
+        // Chạy --demo thì dùng SQLite trong RAM, tắt app là mất dữ liệu thử.
         if (Environment.GetCommandLineArgs().Contains("--demo"))
             return (new CafeDatabase(), null, null);
 
+        // Nếu trùng cấu hình thì ưu tiên giá trị trong appsettings.Local.json.
         var config = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile("appsettings.json")

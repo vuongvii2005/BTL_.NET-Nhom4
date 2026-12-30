@@ -10,12 +10,15 @@ namespace MocCafe.ViewModels.Reports;
 public sealed class ReportViewModel : ObservableObject
 {
     private readonly ISalesRepository _repository;
+    private string _search = "";
+    private IReadOnlyList<Receipt> _matches = [];
     private int _page;
     private const int PageSize = 25;
 
-    public ReportViewModel(ISalesRepository repository)
+    public ReportViewModel(ISalesRepository repository, bool isManager)
     {
         _repository = repository;
+        IsManager = isManager;
         Filter = new RelayCommand(Apply);
         Page = new RelayCommand(value =>
         {
@@ -28,6 +31,7 @@ public sealed class ReportViewModel : ObservableObject
         Export = new RelayCommand(() => Documents.Export(Sales, Period));
     }
 
+    public bool IsManager { get; }
     public DateTime? From { get; set; } = DateTime.Today;
     public DateTime? To { get; set; } = DateTime.Today;
     public int? ShiftId { get; set; }
@@ -35,8 +39,22 @@ public sealed class ReportViewModel : ObservableObject
     public SalesReport Sales { get; private set; } = new([]);
     public IReadOnlyList<Bar> Bars { get; private set; } = [];
     public string Period { get; private set; } = "";
-    public IEnumerable<Receipt> History => Sales.Receipts.Skip(_page * PageSize).Take(PageSize);
-    public int Pages => Math.Max(1, (Sales.Receipts.Count + PageSize - 1) / PageSize);
+    public string Search
+    {
+        get => _search;
+        set
+        {
+            if (!Set(ref _search, value)) return;
+            _page = 0;
+            UpdateHistory();
+            Notify(nameof(History));
+            Notify(nameof(MatchCount));
+            Notify(nameof(PageLabel));
+        }
+    }
+    public int MatchCount => _matches.Count;
+    public IEnumerable<Receipt> History => _matches.Skip(_page * PageSize).Take(PageSize);
+    public int Pages => Math.Max(1, (MatchCount + PageSize - 1) / PageSize);
     public string PageLabel => $"Trang {_page + 1} / {Pages}";
     public ICommand Filter { get; }
     public ICommand Page { get; }
@@ -71,10 +89,34 @@ public sealed class ReportViewModel : ObservableObject
     public void Refresh(List<Shift> shifts)
     {
         Shifts = shifts;
-        Sales = new SalesReport(_repository.Sales(_start, _end, _shift));
-        Bars = Sales.RevenueBars(_start, _end);
-        _page = Math.Min(_page, Pages - 1);
-        Period = $"{_start:dd/MM/yyyy} – {_end:dd/MM/yyyy}" + (_shift == null ? " · Tất cả ca" : $" · Ca #{_shift}");
+        if (IsManager)
+        {
+            Sales = new SalesReport(_repository.Sales(_start, _end, _shift));
+            Bars = Sales.RevenueBars(_start, _end);
+            Period = $"{_start:dd/MM/yyyy} – {_end:dd/MM/yyyy}" + (_shift == null ? " · Tất cả ca" : $" · Ca #{_shift}");
+        }
+        else if (shifts.SingleOrDefault() is { } current)
+        {
+            // Ca có thể qua đêm nên lấy hóa đơn từ ngày mở ca, lọc đúng mã ca đó.
+            Sales = new SalesReport(_repository.Sales(current.Opened.Date, DateTime.Today, current.Id));
+            Period = $"Ca #{current.Id} · Từ {current.Opened:HH:mm dd/MM/yyyy}";
+        }
+        else
+        {
+            Sales = new SalesReport([]);
+            Period = "Mở ca để xem hóa đơn.";
+        }
+        UpdateHistory();
         Notify("");
+    }
+
+    private void UpdateHistory()
+    {
+        string term = Search.Trim();
+        // Tìm trên cả danh sách hóa đơn rồi mới chia trang.
+        _matches = term.Length == 0 ? Sales.Receipts : Sales.Receipts.Where(bill =>
+            $"#{bill.Id:000}".Contains(term) || bill.Location.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+            || bill.Customer.Contains(term, StringComparison.CurrentCultureIgnoreCase)).ToList();
+        _page = Math.Min(_page, Pages - 1);
     }
 }

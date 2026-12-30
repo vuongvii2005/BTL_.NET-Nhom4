@@ -23,10 +23,12 @@ public sealed class MainViewModel : ObservableObject
         _catalog = new CatalogRepository(session);
         _sales = new SalesRepository(session);
         _members = new CustomerRepository(session);
-        Cashier = new CashierViewModel(_sales, Refresh, bin, account);
-        Report = new ReportViewModel(_sales);
         var dialogs = new ManagementDialogs(session, _catalog, _sales, _members);
+        // Thêm khách ở quầy xong, form Customer trả lại số điện thoại để chọn khách cho đơn này.
+        Cashier = new CashierViewModel(_sales, Refresh, phone => dialogs.Customer(null, phone), bin, account);
+        Report = new ReportViewModel(_sales, session.IsManager);
 
+        // Bấm Thêm thì không có dòng nào truyền vào. Bấm Sửa thì nhận đúng dòng đã chọn.
         ICommand Edit<T>(Func<T?, bool> show) where T : class =>
             new RelayCommand(value => { if (show(value as T)) Refresh(); });
         Employee = new RelayCommand(value =>
@@ -42,18 +44,27 @@ public sealed class MainViewModel : ObservableObject
             var shift = ActiveShift;
             if (shift != null && Cashier.HasDrafts)
                 throw new InvalidOperationException("Vui lòng xử lý các đơn tạm trước khi đóng ca.");
+            // ManagementDialogs.Shift lưu ca. Nếu bấm hủy thì dừng ở đây.
             if (!dialogs.Shift(shift)) return;
+            // Mở ca thì tải lại dữ liệu. Kết ca thì SignOut gọi ShowLogin bên MainWindow.
             if (shift == null) Refresh();
             else SignOut?.Invoke();
         });
+        MyShift = new RelayCommand(() =>
+        {
+            Refresh();
+            if (ActiveShift is { } shift) ManagementDialogs.ShowShift(shift);
+            else ChangeShift.Execute(null);
+        });
         Table = Edit<CafeTable>(dialogs.Table);
-        Customer = Edit<Customer>(dialogs.Customer);
+        Customer = Edit<Customer>(customer => dialogs.Customer(customer) != null);
         Promotion = Edit<Promotion>(dialogs.Promotion);
         Supplier = Edit<Supplier>(dialogs.Supplier);
         Ingredient = Edit<Ingredient>(dialogs.Ingredient);
         Product = Edit<Product>(p => dialogs.Product(p, Catalog.Ingredients));
         Topping = Edit<Topping>(t => dialogs.Topping(t, Catalog.Ingredients));
         Ledger = new RelayCommand(item => dialogs.Ledger(Selected(item)));
+        // Nhập hàng, kiểm kho và xuất hủy đều mở ManagementDialogs.AdjustStock.
         ICommand Stock(MovementType type) => new RelayCommand(item =>
         {
             if (dialogs.AdjustStock(Selected(item), type)) Refresh();
@@ -61,6 +72,7 @@ public sealed class MainViewModel : ObservableObject
         Receive = Stock(MovementType.Receive);
         Count = Stock(MovementType.Count);
         Waste = Stock(MovementType.Waste);
+        // Nút trên phiếu pha chế gọi SalesRepository.Advance để chuyển đơn sang cột tiếp theo.
         Advance = new RelayCommand(value => { _sales.Advance((Ticket)value!); Refresh(); });
         Reload = new RelayCommand(Refresh);
         Refresh();
@@ -78,6 +90,9 @@ public sealed class MainViewModel : ObservableObject
     public List<Employee> Employees { get; private set; } = [];
     public List<Shift> Shifts { get; private set; } = [];
     public List<Ticket> Pending { get; private set; } = [];
+    public IEnumerable<Ticket> Waiting => Pending.Where(t => t.Status == OrderStatus.Waiting);
+    public IEnumerable<Ticket> Making => Pending.Where(t => t.Status == OrderStatus.Making);
+    public IEnumerable<Ticket> Ready => Pending.Where(t => t.Status == OrderStatus.Ready);
     public Shift? ActiveShift => Shifts.FirstOrDefault(s => s.EmployeeId == Session.User.Id && s.Closed == null);
     public bool NeedsOpeningShift => Session.CanSell && ActiveShift == null;
     public string ShiftAction => ActiveShift == null ? "Mở ca" : "Kết ca";
@@ -95,6 +110,7 @@ public sealed class MainViewModel : ObservableObject
 
     public ICommand Reload { get; }
     public ICommand ChangeShift { get; }
+    public ICommand MyShift { get; }
     public ICommand Employee { get; }
     public ICommand Advance { get; }
     public ICommand Table { get; }
@@ -113,6 +129,9 @@ public sealed class MainViewModel : ObservableObject
     {
         Pending = _sales.Pending();
         Notify(nameof(Pending));
+        Notify(nameof(Waiting));
+        Notify(nameof(Making));
+        Notify(nameof(Ready));
     }
 
     private void Refresh()
@@ -122,6 +141,7 @@ public sealed class MainViewModel : ObservableObject
         {
             Shifts = Session.Shifts();
             Catalog = _catalog.GetCatalog();
+            // Đưa dữ liệu mới về tab Thu ngân sau khi lưu hoặc bấm Tải lại.
             Cashier.Refresh(ActiveShift != null, Catalog, _members.Customers(), _members.Promotions());
             Report.Refresh(Shifts);
         }

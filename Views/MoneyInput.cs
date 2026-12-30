@@ -52,6 +52,7 @@ public sealed class MoneyInput : TextBox
             string formatted = amount.ToString("N0", Vietnamese);
             if (Text != formatted)
             {
+                // Đếm số chữ số bên phải để thêm dấu chấm xong con trỏ vẫn ở chỗ đang sửa.
                 int remaining = Text[CaretIndex..].Count(char.IsAsciiDigit);
                 Text = formatted;
                 int position = formatted.Length;

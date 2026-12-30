@@ -15,13 +15,15 @@ public sealed class Session
 
     public Employee User { get; }
     public bool IsManager => User.Role == Role.QuanLy;
-    public bool CanSell => User.Role is Role.QuanLy or Role.NhanVien;
+    public bool IsCashier => User.Role == Role.NhanVien;
+    public bool CanSell => IsManager || IsCashier;
     public bool CanMake => User.Role is Role.QuanLy or Role.PhaChe;
     public bool IsDemo => _database.IsDemo;
 
     private void Authorize(Sql db, bool allowed)
     {
         if (!allowed) throw new InvalidOperationException("Bạn không có quyền thực hiện thao tác này.");
+        // Nếu quản lý vừa sửa hoặc khóa tài khoản thì phiên đăng nhập cũ không dùng tiếp được.
         if (db.Count($"SELECT COUNT(*) FROM NhanVien WHERE Id={User.Id} AND BiKhoa=0 AND Phien={User.Version}") != 1)
             throw new InvalidOperationException("Tài khoản đã thay đổi. Vui lòng đăng nhập lại.");
     }
@@ -51,12 +53,13 @@ public sealed class Session
             AccountService.Save(db, id, name, login, role, locked, password);
         });
 
+    // Quản lý xem được các ca. Thu ngân chỉ lấy ca mình đang mở.
     public List<Shift> Shifts() => Read(CanSell, db => db.List($"""
         SELECT c.Id,c.NhanVienId,n.HoTen,c.Mo,c.Dong,c.TienDau,c.TienDem,
             COALESCE(SUM(CASE WHEN h.PhuongThuc='Cash' THEN h.TongTien ELSE 0 END),0),
             COALESCE(SUM(CASE WHEN h.PhuongThuc='Transfer' THEN h.TongTien ELSE 0 END),0),COALESCE(c.GhiChu,'')
         FROM CaLam c JOIN NhanVien n ON c.NhanVienId=n.Id LEFT JOIN HoaDon h ON h.CaId=c.Id
-        WHERE ({IsManager} OR c.NhanVienId={User.Id})
+        WHERE ({IsManager} OR (c.NhanVienId={User.Id} AND c.Dong IS NULL))
         GROUP BY c.Id,c.NhanVienId,n.HoTen,c.Mo,c.Dong,c.TienDau,c.TienDem,c.GhiChu
         ORDER BY c.Id DESC
         """, r => new Shift(r.GetInt32(0), r.GetInt32(1), r.GetString(2), r.GetDateTime(3),
@@ -71,6 +74,7 @@ public sealed class Session
         db.Execute($"INSERT INTO CaLam(NhanVienId,Mo,TienDau) VALUES({User.Id},{DateTime.Now},{opening})");
     });
 
+    // Gửi món và thu tiền đều phải lấy được mã ca của người đang đăng nhập.
     internal int RequireShift(Sql db)
     {
         var shift = db.List($"SELECT Id FROM CaLam WHERE NhanVienId={User.Id} AND Dong IS NULL", r => r.GetInt32(0))

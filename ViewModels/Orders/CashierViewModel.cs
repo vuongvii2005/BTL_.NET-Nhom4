@@ -26,7 +26,9 @@ public sealed class CashierViewModel : ObservableObject
     private readonly Action _refresh;
     private readonly string? _bin;
     private readonly string? _account;
+    // Mỗi bàn hoặc đơn mang đi giữ riêng danh sách món tạm và số điện thoại khách.
     private readonly Dictionary<int, List<OrderLine>> _drafts = [];
+    private readonly Dictionary<int, string> _customerPhones = [];
     private readonly List<CafeTable> _takeaways = [new(0, "", "Mang đi")];
     private IReadOnlyList<CafeTable> _tables = [];
     private ILookup<int, SoldLine> _open = Array.Empty<SoldLine>().ToLookup(x => 0);
@@ -36,12 +38,25 @@ public sealed class CashierViewModel : ObservableObject
     private int _id;
     private int _next = -1;
 
-    public CashierViewModel(ISalesRepository sales, Action refresh, string? bin, string? account)
+    public CashierViewModel(ISalesRepository sales, Action refresh, Func<string, string?> addCustomer, string? bin, string? account)
     {
         _sales = sales;
         _refresh = refresh;
         _bin = bin;
         _account = account;
+        ChangeCustomer = new RelayCommand(() =>
+        {
+            if (SelectedCustomer != null)
+            {
+                CustomerPhone = "";
+                return;
+            }
+            // Gọi form thêm khách bên ManagementDialogs. Bấm hủy thì giữ nguyên đơn.
+            var phone = addCustomer(CustomerPhone);
+            if (phone == null) return;
+            _refresh();
+            CustomerPhone = phone;
+        });
         Choose = new RelayCommand(value => Select(((CafeTable)value!).Id));
         NewOrder = new RelayCommand(() =>
         {
@@ -63,6 +78,7 @@ public sealed class CashierViewModel : ObservableObject
         Remove = new RelayCommand(value => { Draft.RemoveAt(Index((OrderLine)value!)); Changed(); });
         Send = new RelayCommand(() =>
         {
+            // SalesRepository.Send tạo phiếu pha chế và trừ kho cho các món mới.
             _sales.Send(_id, Draft);
             Complete("Đã gửi món đến quầy pha chế.");
         });
@@ -76,6 +92,7 @@ public sealed class CashierViewModel : ObservableObject
     }
 
     public event Action? TableSelected;
+    public ICommand ChangeCustomer { get; }
     public ICommand Choose { get; }
     public ICommand NewOrder { get; }
     public ICommand Add { get; }
@@ -99,10 +116,36 @@ public sealed class CashierViewModel : ObservableObject
     }
     public string[] Groups { get; private set; } = ["Tất cả"];
     public IReadOnlyList<Customer> Customers { get; private set; } = [];
+    public string CustomerPhone
+    {
+        get => _customerPhones.GetValueOrDefault(_id, "");
+        set
+        {
+            if (value == CustomerPhone) return;
+            if (string.IsNullOrWhiteSpace(value)) _customerPhones.Remove(_id);
+            else _customerPhones[_id] = value;
+            Notify();
+            Notify(nameof(CustomerLabel));
+            Notify(nameof(CustomerAction));
+        }
+    }
+    public Customer? SelectedCustomer
+    {
+        get
+        {
+            string phone = CustomerPhone.Trim();
+            return phone.Length < 8 ? null : Customers.FirstOrDefault(c => c.Phone == phone);
+        }
+    }
+    public string CustomerAction => SelectedCustomer == null ? "+ Thêm khách" : "Bỏ chọn";
+    public string CustomerLabel => CustomerPhone.Length == 0 ? "Khách lẻ"
+        : SelectedCustomer is { } member ? $"{member.Name} · {member.Points:N0} điểm"
+        : "Chưa khớp số điện thoại · Khách lẻ";
     public IReadOnlyList<Promotion> Promotions { get; private set; } = [];
     public IReadOnlyList<TableTile> Tables => _tables.Select(t => new TableTile(t, _open[t.Id].Sum(l => l.Amount),
         _drafts.GetValueOrDefault(t.Id)?.Count ?? 0, _open.Contains(t.Id))).ToList();
     public IReadOnlyList<CafeTable> Takeaways => _takeaways.ToArray();
+    // Mã dương là bàn, 0 là đơn mang đi đầu tiên, mã âm là các đơn mang đi tạo thêm.
     public CafeTable Current => _id > 0 ? _tables.Single(t => t.Id == _id) : _takeaways.Single(t => t.Id == _id);
     public IReadOnlyList<SoldLine> Served => _open[_id].ToList();
     private List<OrderLine> Draft
@@ -121,12 +164,18 @@ public sealed class CashierViewModel : ObservableObject
     public bool CanPay => ShiftOpen && HasItems;
     public bool CanSend => ShiftOpen && IsTable && Draft.Count > 0;
     public bool CanSplit => ShiftOpen && Served.Count > 0 && Draft.Count == 0;
+    public string OrderHint => !ShiftOpen ? "Mở ca để gửi món và thanh toán."
+        : !HasItems ? "Chọn đồ uống để bắt đầu đơn."
+        : CanSend ? "Gửi món để chuyển, ghép bàn hoặc tách đơn."
+        : CanSplit ? "Thêm món mới để gửi tiếp cho pha chế."
+        : "";
     public List<MenuTile> Menu
     {
         get
         {
             var inventory = new InventoryService(_catalog);
             Dictionary<int, int> reserved;
+            // Tính trước phần nguyên liệu cho các món trong giỏ, chưa trừ kho thật.
             try { reserved = inventory.CalculateRequirements(Draft); }
             catch (InvalidOperationException) { reserved = []; }
             return _catalog.Products.Where(p => p.Active && (Group == "Tất cả" || Group == p.Group) &&
@@ -152,7 +201,12 @@ public sealed class CashierViewModel : ObservableObject
         Groups = catalog.Products.Where(p => p.Active).Select(p => p.Group).Distinct().Prepend("Tất cả").ToArray();
         if (!Groups.Contains(Group)) _group = "Tất cả";
         _tables = _sales.Tables();
-        _open = _sales.OpenLines().ToLookup(x => x.TableId, x => x.Line);
+        var open = _sales.OpenLines().ToLookup(x => x.TableId, x => x.Line);
+        // Nếu quầy khác đã thu hết món và bàn không còn đơn tạm thì bỏ khách cũ.
+        foreach (var table in _open)
+            if (!open.Contains(table.Key) && _drafts.GetValueOrDefault(table.Key)?.Count is not > 0)
+                _customerPhones.Remove(table.Key);
+        _open = open;
         Notify("");
     }
 
@@ -168,6 +222,7 @@ public sealed class CashierViewModel : ObservableObject
         if (!ExtraDraft) return;
         _takeaways.Remove(Current);
         _drafts.Remove(_id);
+        _customerPhones.Remove(_id);
         Select(0);
     }
 
@@ -181,6 +236,7 @@ public sealed class CashierViewModel : ObservableObject
 
     private void Edit(OrderLine line, int index)
     {
+        // Đang sửa món nào thì bỏ dòng đó ra để khỏi tính nguyên liệu hai lần.
         var edited = OrderDialogs.Customize(line, _catalog, Draft.Where((_, i) => i != index));
         if (edited == null) return;
         if (index < 0) Draft.Add(edited);
@@ -191,14 +247,11 @@ public sealed class CashierViewModel : ObservableObject
     private void Change(OrderLine line, int delta)
     {
         int index = Index(line);
-        if (line.Quantity + delta < 1) Draft.RemoveAt(index);
-        else
-        {
-            var changed = line with { Quantity = line.Quantity + delta };
-            if (delta > 0)
-                new InventoryService(_catalog).CalculateRequirements(Draft.Where((_, i) => i != index).Append(changed));
-            Draft[index] = changed;
-        }
+        if (line.Quantity + delta < 1) return;
+        var changed = line with { Quantity = line.Quantity + delta };
+        if (delta > 0)
+            new InventoryService(_catalog).CalculateRequirements(Draft.Where((_, i) => i != index).Append(changed));
+        Draft[index] = changed;
         Changed();
     }
 
@@ -208,25 +261,32 @@ public sealed class CashierViewModel : ObservableObject
         var targets = Tables.Where(t => t.Table.Id != _id).ToList();
         if (targets.Count == 0) throw new InvalidOperationException("Không còn bàn khác.");
         var form = new Editor("Chuyển hoặc ghép bàn", "Xác nhận");
+        form.Info($"{Current} · {Cups} ly · {Total:N0} đ");
         var choice = form.Select("Bàn đích", targets.Select(t => $"{t.Table} · {t.Status}"));
         form.Info("Các món chưa thanh toán sẽ chuyển sang bàn đích, gộp với món đã có tại bàn.");
         var before = Served;
         if (form.Submit(() => _sales.Move(_id, targets[choice.SelectedIndex].Table.Id, before)))
         {
-            Select(targets[choice.SelectedIndex].Table.Id);
+            var target = targets[choice.SelectedIndex];
+            if (_customerPhones.Remove(_id, out var phone) && !target.Occupied && target.DraftCount == 0)
+                _customerPhones[target.Table.Id] = phone;
+            Select(target.Table.Id);
             _refresh();
         }
     }
 
     private void Checkout(bool split)
     {
-        var selection = split ? OrderDialogs.Split(Served) : Served;
+        // Tách hóa đơn thì chỉ lấy số ly khách chọn. Thu cả bàn thì lấy hết phần chưa thanh toán.
+        var selection = split ? OrderDialogs.Split(Current, Served) : Served;
         if (selection == null) return;
-        var request = new Checkout(Math.Max(0, _id), Cart, selection, null, null, 0, PaymentMethod.Cash, 0, 0);
+        var request = new Checkout(Math.Max(0, _id), Cart, selection, SelectedCustomer, null, 0, PaymentMethod.Cash, 0, 0);
         string message = "";
-        if (OrderDialogs.Pay(request, Customers, Promotions, _bin, _account, payment =>
+        if (OrderDialogs.Pay(request, Current, Customers, Promotions, _bin, _account, payment =>
         {
+            // Bấm xác nhận bên OrderDialogs.Pay mới chạy tới đây để lưu hóa đơn.
             int id = _sales.Pay(payment);
+            _customerPhones.Remove(_id);
             message = $"Đã thu #{id:000} · Trả lại {payment.Received - payment.ExpectedTotal:N0} đ";
         })) Complete(message);
     }

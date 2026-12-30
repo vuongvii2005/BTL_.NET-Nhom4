@@ -51,9 +51,9 @@ internal static class OrderDialogs
         }) ? result : null;
     }
 
-    public static List<SoldLine>? Split(IEnumerable<SoldLine> lines)
+    public static List<SoldLine>? Split(CafeTable table, IEnumerable<SoldLine> lines)
     {
-        var form = new Editor("Tách hóa đơn", "Tiếp tục");
+        var form = new Editor($"Tách hóa đơn · {table}", "Tiếp tục");
         form.Info("Chọn số ly cần thu ở mỗi dòng. Phần còn lại sẽ giữ trên bàn.");
         var rows = lines.Select(l => (Line: l, Box: form.Input($"#{l.TicketId} · {l.Description}", 0, 2))).ToList();
         List<SoldLine> selected = [];
@@ -70,26 +70,31 @@ internal static class OrderDialogs
         }) ? selected : null;
     }
 
-    public static bool Pay(Checkout order, IReadOnlyList<Customer> customers, IEnumerable<Promotion> promotions,
+    public static bool Pay(Checkout order, CafeTable location, IReadOnlyList<Customer> customers, IEnumerable<Promotion> promotions,
         string? bin, string? account, Action<Checkout> submit)
     {
-        var form = new Editor("Thanh toán", "Xác nhận thu tiền", 490);
+        var form = new Editor($"Thanh toán · {location}", "Xác nhận thu tiền", 560);
         decimal subtotal = order.Served.Sum(l => l.Amount) + order.NewLines.Sum(l => l.Amount);
-        form.Info($"Tạm tính    {subtotal:N0} đ   ·   {order.Served.Sum(l => l.Quantity) + order.NewLines.Sum(l => l.Quantity)} ly");
-        var customer = form.Select("Khách hàng", customers.Select(c => c.ToString()).Prepend("Khách lẻ"));
+        var descriptions = order.Served.Select(l => $"{l.Description} · {l.Amount:N0} đ")
+            .Concat(order.NewLines.Select(l => $"{l.Quantity} × {l.Product.Name}   {l.Options} · {l.Amount:N0} đ"));
+        form.Info(string.Join(Environment.NewLine, descriptions));
+        form.Info($"Tạm tính    {subtotal:N0} đ   ·   {order.Served.Sum(l => l.Quantity) + order.NewLines.Sum(l => l.Quantity)} ly")
+            .FontWeight = FontWeights.SemiBold;
+        var customer = form.Select("Khách hàng", customers.Select(c => c.ToString()).Prepend("Khách lẻ"),
+            customers.ToList().FindIndex(c => c.Id == order.Customer?.Id) + 1);
         var promos = promotions.Where(p => p.Current && p.Minimum <= subtotal).ToList();
         var promotion = form.Select("Khuyến mãi đủ điều kiện", promos.Select(p => p.ToString()).Prepend("Không áp dụng"));
         var points = form.Input("Dùng điểm · 1 điểm = 1.000 đ", 0, 9);
         var method = form.Select("Hình thức", new[] { "Tiền mặt", "Chuyển khoản" });
-        var summary = form.Info("");
-        summary.FontWeight = FontWeights.SemiBold;
-        var cash = form.Input("Tiền khách đưa (đ)", "", 12);
+        var summary = form.Summary();
+        var cash = form.CashInput("Tiền khách đưa (đ)", focusOnOpen: false);
         var quick = form.Field("", new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 });
         var change = form.Info("");
         var qr = form.Field("", new Image { Height = 210 });
         var confirmed = form.Check("Đã kiểm tra tiền về đúng tài khoản và số tiền");
         Payment Quote(out Customer? member, out Promotion? promo)
         {
+            // Dòng đầu là khách lẻ nên phải trừ 1 mới ra đúng vị trí trong danh sách khách.
             member = customer.SelectedIndex > 0 ? customers[customer.SelectedIndex - 1] : null;
             promo = promotion.SelectedIndex > 0 ? promos[promotion.SelectedIndex - 1] : null;
             return Payment.Quote(subtotal, promo, member, Editor.Integer(points));
@@ -108,9 +113,10 @@ internal static class OrderDialogs
         void Update()
         {
             bool transfer = method.SelectedIndex == 1;
-            cash.IsEnabled = !transfer;
-            quick.Visibility = transfer ? Visibility.Collapsed : Visibility.Visible;
+            form.ClearError();
+            cash.Visibility = quick.Visibility = transfer ? Visibility.Collapsed : Visibility.Visible;
             confirmed.Visibility = transfer ? Visibility.Visible : Visibility.Collapsed;
+            // Đổi số tiền hoặc cách thanh toán thì phải kiểm tra lại tiền đã về chưa.
             confirmed.IsChecked = false;
             qr.Visibility = Visibility.Collapsed;
             summary.Text = "";
@@ -121,7 +127,7 @@ internal static class OrderDialogs
                 if (!transfer)
                 {
                     if (cash.Text.Length == 0) { change.Text = "Chọn mệnh giá hoặc nhập số tiền khách đưa."; return; }
-                    decimal diff = Editor.Number(cash) - quote.Total;
+                    decimal diff = cash.Value - quote.Total;
                     change.Text = diff >= 0 ? $"Trả lại {diff:N0} đ" : $"Còn thiếu {-diff:N0} đ";
                 }
                 else if (!string.IsNullOrWhiteSpace(bin) && !string.IsNullOrWhiteSpace(account) && quote.Total > 0)
@@ -137,6 +143,7 @@ internal static class OrderDialogs
         foreach (var box in new[] { customer, promotion, method }) box.SelectionChanged += (_, _) => Update();
         points.TextChanged += (_, _) => Update();
         cash.TextChanged += (_, _) => Update();
+        confirmed.Checked += (_, _) => form.ClearError();
         Update();
         return form.Submit(() =>
         {
@@ -144,9 +151,13 @@ internal static class OrderDialogs
             bool transfer = method.SelectedIndex == 1;
             if (transfer && confirmed.IsChecked != true)
                 throw new InvalidOperationException("Cần xác nhận đã nhận được chuyển khoản.");
+            decimal received = transfer ? quote.Total : cash.Value;
+            if (received < quote.Total)
+                throw new InvalidOperationException($"Tiền khách đưa còn thiếu {quote.Total - received:N0} đ. Kiểm tra lại số tiền.");
+            // Gửi số tiền và thông tin khách về Checkout trong CashierViewModel.
             submit(order with { Customer = member, Promotion = promo, Points = quote.PointsUsed,
                 Method = transfer ? PaymentMethod.Transfer : PaymentMethod.Cash,
-                Received = transfer ? quote.Total : Editor.Number(cash), ExpectedTotal = quote.Total });
+                Received = received, ExpectedTotal = quote.Total });
         });
     }
 }
