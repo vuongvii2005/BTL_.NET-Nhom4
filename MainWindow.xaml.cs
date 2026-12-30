@@ -95,6 +95,8 @@ public partial class MainWindow : Window
             Sections.Visibility = Visibility.Visible;
             Sections.SelectedItem = session.IsManager ? ReportTab : session.CanSell ? CashierTab : KitchenTab;
             Password.Clear();
+            if (main.NeedsOpeningShift)
+                main.ChangeShift.Execute(null);
         }
         catch (InvalidOperationException ex) { LoginMessage.Text = ex.Message; }
     }

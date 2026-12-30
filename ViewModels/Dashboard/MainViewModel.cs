@@ -39,9 +39,12 @@ public sealed class MainViewModel : ObservableObject
         });
         ChangeShift = new RelayCommand(() =>
         {
-            if (ActiveShift != null && Cashier.HasDrafts)
+            var shift = ActiveShift;
+            if (shift != null && Cashier.HasDrafts)
                 throw new InvalidOperationException("Vui lòng xử lý các đơn tạm trước khi đóng ca.");
-            if (dialogs.Shift(ActiveShift)) Refresh();
+            if (!dialogs.Shift(shift)) return;
+            if (shift == null) Refresh();
+            else SignOut?.Invoke();
         });
         Table = Edit<CafeTable>(dialogs.Table);
         Customer = Edit<Customer>(dialogs.Customer);
@@ -76,6 +79,7 @@ public sealed class MainViewModel : ObservableObject
     public List<Shift> Shifts { get; private set; } = [];
     public List<Ticket> Pending { get; private set; } = [];
     public Shift? ActiveShift => Shifts.FirstOrDefault(s => s.EmployeeId == Session.User.Id && s.Closed == null);
+    public bool NeedsOpeningShift => Session.CanSell && ActiveShift == null;
     public string ShiftAction => ActiveShift == null ? "Mở ca" : "Kết ca";
     public string ShiftLabel => !Session.CanSell ? "Quầy pha chế" : ActiveShift is { } s
         ? $"Ca #{s.Id} · Mở lúc {s.Opened:HH:mm dd/MM}" : "Chưa mở ca";

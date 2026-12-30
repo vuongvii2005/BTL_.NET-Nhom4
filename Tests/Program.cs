@@ -1,6 +1,7 @@
 using MocCafe.Models;
 using MocCafe.Repositories;
 using MocCafe.Services;
+using MocCafe.ViewModels.Dashboard;
 using MySqlConnector;
 
 static void Check(bool condition, string label)
@@ -61,6 +62,8 @@ owner.SaveEmployee(0, "Pha chế", "bar", Role.PhaChe, false, secret);
 owner.SaveEmployee(0, "Thu ngân", "cashier", Role.NhanVien, false, secret);
 var kitchen = accounts.SignIn("bar", secret);
 var cashier = accounts.SignIn("cashier", secret);
+Check(new MainViewModel(cashier).NeedsOpeningShift, "prompt cashier on login");
+Check(!new MainViewModel(kitchen).NeedsOpeningShift, "skip kitchen shift prompt");
 var admin = new CatalogRepository(owner);
 var sales = new SalesRepository(cashier);
 var bar = new SalesRepository(kitchen);
@@ -90,6 +93,8 @@ Check(amounts[3] == 76 && amounts[4] == 30 && amounts[5] == 60 && amounts[7] == 
 Check(mix.Amount == 70000 && inventory.Cost(mix) == 1090, "cost and total");
 Reject(() => sales.Send(1, [line]), "shift required");
 cashier.OpenShift(500000);
+Check(!new MainViewModel(cashier).NeedsOpeningShift, "resume open shift without prompt");
+Check(new MainViewModel(owner).NeedsOpeningShift, "another cashier's shift does not suppress manager prompt");
 Reject(() => cashier.OpenShift(0), "one open shift");
 int shiftId = cashier.Shifts().Single().Id;
 var cashBill = new Checkout(0, [line], [], null, null, 0, PaymentMethod.Cash, 100000, 50000);
@@ -141,6 +146,7 @@ Check(new SalesRepository(owner).Sales(DateTime.Today.AddDays(-1), DateTime.Toda
 var shift = cashier.Shifts().Single();
 Check(shift.Expected == 570000, "expected cash excludes transfers and change");
 cashier.CloseShift(shift.Id, 569000, "Bàn giao");
+Check(new MainViewModel(cashier).NeedsOpeningShift, "prompt again after closing shift");
 Check(cashier.Shifts().Single().Difference == -1000, "cash discrepancy");
 Reject(() => sales.Pay(cashBill), "no sale after close");
 admin.SaveSupplier(new Supplier(0, "Nguồn", "0901234567", true));
