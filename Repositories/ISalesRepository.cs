@@ -4,7 +4,13 @@ namespace MocCafe.Repositories;
 
 public interface ISalesRepository
 {
-    IReadOnlyList<Receipt> GetSales();
-    Receipt SavePayment(Order order, decimal cash, IReadOnlyList<StockDeduction> deductions);
-    void UpdateStatus(int orderId, OrderStatus current, OrderStatus next);
+    List<CafeTable> Tables();
+    List<(int TableId, SoldLine Line)> OpenLines();
+    List<Ticket> Pending();
+    List<Receipt> Sales(DateTime from, DateTime to, int? shiftId = null);
+    void SaveTable(int id, string area, string name);
+    void Move(int from, int to, IReadOnlyList<SoldLine> expected);
+    void Send(int tableId, IReadOnlyList<OrderLine> lines);
+    int Pay(Checkout checkout);
+    void Advance(Ticket ticket);
 }

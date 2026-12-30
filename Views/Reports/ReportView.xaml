@@ -1,48 +1,194 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DataTemplate x:Key="PeriodFilter">
+        <StackPanel>
+            <WrapPanel Margin="-4,0,0,10">
+                <Button Content="Hôm nay" Command="{Binding Filter}" CommandParameter="day" Style="{StaticResource Action}"/>
+                <Button Content="7 ngày" Command="{Binding Filter}" CommandParameter="week" Style="{StaticResource Action}"/>
+                <Button Content="Tháng này" Command="{Binding Filter}" CommandParameter="month" Style="{StaticResource Action}"/>
+                <DatePicker SelectedDate="{Binding From}" Width="128" Height="32" Margin="8,0,0,0" AutomationProperties.Name="Từ ngày"/>
+                <TextBlock Text="–" Margin="5,0" VerticalAlignment="Center"/>
+                <DatePicker SelectedDate="{Binding To}" Width="128" Height="32" AutomationProperties.Name="Đến ngày"/>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Ca" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    <ComboBox ItemsSource="{Binding Shifts}" SelectedValuePath="Id" SelectedValue="{Binding ShiftId}"
+                              Width="180" Margin="8,0" Height="32" AutomationProperties.Name="Ca và nhân viên" ToolTip="Ca và nhân viên"/>
+                    <Button Content="Lọc" Padding="12,6" Command="{Binding Filter}"/>
+                    <Button Content="Bỏ lọc ca" Command="{Binding Filter}" CommandParameter="allShifts" Style="{StaticResource Action}"/>
+                </StackPanel>
+            </WrapPanel>
+            <TextBlock Text="{Binding Period}" Style="{StaticResource Label}"/>
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="HistoryView">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                    <Button Content="Trước" Command="{Binding Page}" CommandParameter="-1" Style="{StaticResource Action}"/>
+                    <TextBlock Text="{Binding PageLabel}" VerticalAlignment="Center" Margin="6,0"/>
+                    <Button Content="Sau" Command="{Binding Page}" CommandParameter="1" Style="{StaticResource Action}"/>
+                </StackPanel>
+                <TextBlock Style="{StaticResource Title}" Text="{Binding Sales.Receipts.Count, StringFormat='Hóa đơn ({0})'}"/>
+            </DockPanel>
+            <ContentControl DockPanel.Dock="Top" ContentTemplate="{StaticResource PeriodFilter}" Content="{Binding}"/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding History}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource Rule}" BorderThickness="0,0,0,1" Padding="0,16">
+                                <DockPanel>
+                                    <StackPanel Width="160">
+                                        <TextBlock Text="{Binding Id, StringFormat='Phiếu #{0:000}'}" FontWeight="SemiBold" FontSize="16"/>
+                                        <TextBlock Text="{Binding Time, StringFormat='{}{0:dd/MM/yyyy HH:mm}'}" Foreground="{StaticResource Muted}"/>
+                                        <TextBlock Text="{Binding Location}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Cashier}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <StackPanel DockPanel.Dock="Right" Width="182">
+                                        <TextBlock Text="{Binding Total, StringFormat={}{0:N0} đ}" FontWeight="SemiBold" TextAlignment="Right" FontSize="16"/>
+                                        <TextBlock Text="{Binding MethodName}" TextAlignment="Right"/>
+                                        <TextBlock Text="{Binding Received, StringFormat='Nhận {0:N0} đ'}" TextAlignment="Right"/>
+                                        <TextBlock Text="{Binding Change, StringFormat='Trả lại {0:N0} đ'}" TextAlignment="Right"/>
+                                        <Button Content="In phiếu" Command="{Binding DataContext.Print, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                Style="{StaticResource Secondary}" HorizontalAlignment="Right" Margin="0,6,0,0" CommandParameter="{Binding}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding Customer}" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/>
+                                        <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Margin="0,6,0,6"/>
+                                        <TextBlock Foreground="{StaticResource Muted}" TextWrapping="Wrap">
+                                            <Run Text="{Binding Code, Mode=OneWay}"/>
+                                            <Run Text="{Binding Discount, Mode=OneWay, StringFormat='Giảm {0:N0} đ'}"/>
+                                            <Run Text="{Binding PointsUsed, Mode=OneWay, StringFormat=' · Dùng {0} điểm'}"/>
+                                            <Run Text="{Binding PointsEarned, Mode=OneWay, StringFormat=' · Cộng {0} điểm'}"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </DataTemplate>
+
     <DataTemplate x:Key="ReportView">
         <DockPanel>
-            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Title}" Margin="0,0,0,12" Text="Doanh thu" />
-            <UniformGrid DockPanel.Dock="Top" Columns="4" Margin="0,16,0,28">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+                <Button Content="Xuất CSV" DockPanel.Dock="Right" Command="{Binding Export}"/>
+                <Button Content="In / PDF" DockPanel.Dock="Right" Command="{Binding PrintReport}" Style="{StaticResource Secondary}" Margin="0,0,8,0"/>
+                <TextBlock Style="{StaticResource Title}" Text="Tổng quan bán hàng"/>
+            </DockPanel>
+            <ContentControl DockPanel.Dock="Top" ContentTemplate="{StaticResource PeriodFilter}" Content="{Binding}"/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource Label}" Text="Tổng doanh thu" />
-                    <TextBlock Text="{Binding Sales.Revenue, StringFormat={}{0:N0} đ}" FontWeight="SemiBold" FontSize="21" />
+                    <UniformGrid Columns="4" Margin="0,12,0,18">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="Thực thu"/>
+                            <TextBlock Text="{Binding Sales.Revenue, StringFormat={}{0:N0} đ, TargetNullValue='Chưa đủ giá vốn'}"
+                                       FontWeight="SemiBold" FontSize="21" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="Hóa đơn"/>
+                            <TextBlock Text="{Binding Sales.Receipts.Count, StringFormat={}{0:N0}, TargetNullValue='Chưa đủ giá vốn'}"
+                                       FontWeight="SemiBold" FontSize="21" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="Số ly"/>
+                            <TextBlock Text="{Binding Sales.Cups, StringFormat={}{0:N0}, TargetNullValue='Chưa đủ giá vốn'}"
+                                       FontWeight="SemiBold" FontSize="21" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="Lãi gộp"/>
+                            <TextBlock Text="{Binding Sales.Profit, StringFormat={}{0:N0} đ, TargetNullValue='Chưa đủ giá vốn'}"
+                                       FontWeight="SemiBold" FontSize="21" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </UniformGrid>
+                    <Grid Margin="0,0,0,20">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+                        <DockPanel Margin="0,0,28,0">
+                            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Subhead}" Text="Doanh thu theo thời gian"/>
+                            <TextBlock DockPanel.Dock="Top" Text="Chưa có hóa đơn trong kỳ." Foreground="{StaticResource Muted}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Sales.Receipts.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <ScrollViewer Height="204" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding Bars}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,3">
+                                                <TextBlock Text="{Binding Label}" Width="56" FontSize="13"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Value, StringFormat={}{0:N0} đ}" Width="118" TextAlignment="Right" FontSize="13"/>
+                                                <ProgressBar Value="{Binding Value, Mode=OneWay}" Maximum="{Binding Maximum}" Height="10"
+                                                             BorderThickness="0" Foreground="{StaticResource Accent}" Background="#F1F4F1"/>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Style="{StaticResource Subhead}" Text="Đối soát"/>
+                            <DockPanel Margin="0,6">
+                                <TextBlock Text="Tiền mặt" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Text="{Binding Sales.Cash, StringFormat={}{0:N0} đ, TargetNullValue=—}" TextAlignment="Right"/>
+                            </DockPanel>
+                            <DockPanel Margin="0,6">
+                                <TextBlock Text="Chuyển khoản" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Text="{Binding Sales.Transfer, StringFormat={}{0:N0} đ, TargetNullValue=—}" TextAlignment="Right"/>
+                            </DockPanel>
+                            <DockPanel Margin="0,6">
+                                <TextBlock Text="Tổng giảm" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Text="{Binding Sales.Discount, StringFormat={}{0:N0} đ, TargetNullValue=—}" TextAlignment="Right"/>
+                            </DockPanel>
+                            <DockPanel Margin="0,6">
+                                <TextBlock Text="Giá vốn" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Text="{Binding Sales.Cost, StringFormat={}{0:N0} đ, TargetNullValue=—}" TextAlignment="Right"/>
+                            </DockPanel>
+                            <DockPanel Margin="0,6">
+                                <TextBlock Text="Bình quân / đơn" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Text="{Binding Sales.Average, StringFormat={}{0:N0} đ, TargetNullValue=—}" TextAlignment="Right"/>
+                            </DockPanel>
+                            <DockPanel Margin="0,6">
+                                <TextBlock Text="Giờ cao điểm" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Text="{Binding Sales.PeakHour}" TextAlignment="Right"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Style="{StaticResource Subhead}" Text="Món bán chạy"/>
+                    <Grid MinHeight="110" MaxHeight="330">
+                        <DataGrid ItemsSource="{Binding Sales.ByProduct}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Đồ uống" Binding="{Binding Name, TargetNullValue=—}" Width="2*"/>
+                                <DataGridTextColumn Header="Số ly" Binding="{Binding Quantity, StringFormat={}{0:N0}, TargetNullValue=—}" Width="*"
+                                                    HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
+                                <DataGridTextColumn Header="Trước giảm (đ)" Binding="{Binding Amount, StringFormat={}{0:N0}, TargetNullValue=—}" Width="*"
+                                                    HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                    <TextBlock Style="{StaticResource Subhead}" Text="Thực thu theo nhân viên" Margin="0,18,0,8"/>
+                    <ItemsControl ItemsSource="{Binding Sales.ByCashier}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,5">
+                                    <TextBlock Text="{Binding Label}" Width="210" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Value, StringFormat={}{0:N0} đ}" TextAlignment="Right" Width="158"/>
+                                    <ProgressBar Value="{Binding Value, Mode=OneWay}" Maximum="{Binding Maximum}" Height="10"
+                                                 BorderThickness="0" Foreground="{StaticResource Accent}" Background="#F1F4F1"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource Label}" Text="Hóa đơn" />
-                    <TextBlock Text="{Binding Sales.ReceiptCount}" FontWeight="SemiBold" FontSize="21" />
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource Label}" Text="Số ly bán ra" />
-                    <TextBlock Text="{Binding Cups}" FontWeight="SemiBold" FontSize="21" />
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource Label}" Text="Trung bình mỗi đơn" />
-                    <TextBlock Text="{Binding Average, StringFormat={}{0:N0} đ}" FontWeight="SemiBold" FontSize="21" />
-                </StackPanel>
-            </UniformGrid>
-            <TextBlock DockPanel.Dock="Top" Text="Doanh thu theo món" FontSize="17" FontWeight="SemiBold" />
-            <TextBlock DockPanel.Dock="Bottom" Text="Chưa có món bán ra." Foreground="{StaticResource Muted}">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Sales.ReceiptCount}" Value="0">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-            <DataGrid ItemsSource="{Binding Sales.ByProduct}">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Tên món" Binding="{Binding Name}" Width="2*" />
-                    <DataGridTextColumn Header="Số ly" Binding="{Binding Quantity}" Width="*"
-                                        HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}" />
-                    <DataGridTextColumn Header="Thành tiền" Binding="{Binding Amount, StringFormat={}{0:N0} đ}" Width="*"
-                                        HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}" />
-                </DataGrid.Columns>
-            </DataGrid>
+            </ScrollViewer>
         </DockPanel>
     </DataTemplate>
 </ResourceDictionary>

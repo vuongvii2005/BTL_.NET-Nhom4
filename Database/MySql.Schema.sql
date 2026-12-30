@@ -1,4 +1,4 @@
--- Bước 1. Chạy bằng root trên máy mới (MySQL 8.0.18+).
+-- Bước 1. Cấu trúc nền trên máy mới (MySQL 8.0.18+). Chạy tiếp Seed, UpgradeV2 và Grants.
 CREATE DATABASE IF NOT EXISTS moccafe CHARACTER SET utf8mb4;
 USE moccafe;
 

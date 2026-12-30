@@ -1,13 +1,6 @@
--- Bước 2. Chỉ chạy trên database mới, chưa có dữ liệu.
+-- Chạy một lần sau Schema, trước UpgradeV2 trên database trống.
 USE moccafe;
--- Nhân viên mẫu bị khóa đăng nhập.
 START TRANSACTION;
-
-INSERT INTO NhanVien (Id, HoTen, TenDangNhap, VaiTro, BiKhoa)
-VALUES (1, 'Quầy mẫu', 'moccafe_demo', 'NhanVien', TRUE);
-
-INSERT INTO CaLam (NhanVienId, TienDau, GhiChu)
-SELECT 1, 0, 'Ca mặc định cho bản chưa có đăng nhập' WHERE NOT EXISTS (SELECT 1 FROM CaLam);
 
 INSERT INTO NguyenLieu (Id, Ten, DonVi, Ton, Nguong) VALUES
     (1, 'Cà phê', 'g', 500, 100),
@@ -18,7 +11,7 @@ INSERT INTO NguyenLieu (Id, Ten, DonVi, Ton, Nguong) VALUES
     (6, 'Matcha', 'g', 200, 50),
     (7, 'Cốc', 'cái', 100, 20);
 
--- Giá và công thức nền cho cỡ M. Cỡ L và topping do Core tính.
+-- Giá và công thức nền cỡ M. UpgradeV2 tạo cỡ L, đường, cốc và topping.
 INSERT INTO Mon (Id, Ten, Nhom, Gia) VALUES
     (1, 'Cà phê sữa đá', 'Cà phê', 25000),
     (2, 'Trà sữa', 'Trà', 30000),

@@ -8,14 +8,21 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Views\Auth\" />
-    <Folder Include="ViewModels\Auth\" />
+    <Compile Remove="Tests\**\*.cs" />
+    <EmbeddedResource Include="Database\Demo.sql" />
+    <EmbeddedResource Include="Database\MySql.Seed.sql" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.1" />
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Update="appsettings.Local.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+    <None Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.34" />
+    <PackageReference Include="QRCoder" Version="1.7.0" />
     <PackageReference Include="MySqlConnector" Version="3.1.0" />
   </ItemGroup>
+  <!-- Giữ cấu hình máy ở bản chạy cục bộ, không truyền sang dự án tham chiếu. -->
+  <Target Name="CopyLocalSettings" AfterTargets="Build" Condition="Exists('appsettings.Local.json')">
+    <Copy SourceFiles="appsettings.Local.json" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

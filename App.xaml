@@ -8,10 +8,10 @@
                 <ResourceDictionary Source="Resources/Styles/Controls.xaml" />
                 <ResourceDictionary Source="Resources/Icons/Brand.xaml" />
                 <ResourceDictionary Source="Resources/Images/Drinks.xaml" />
-                <ResourceDictionary Source="Views/Dashboard/SessionSummary.xaml" />
+                <ResourceDictionary Source="Views/Management.xaml" />
+                <ResourceDictionary Source="Views/Orders/TablesView.xaml" />
                 <ResourceDictionary Source="Views/Orders/CashierView.xaml" />
                 <ResourceDictionary Source="Views/Orders/KitchenView.xaml" />
-                <ResourceDictionary Source="Views/Orders/HistoryView.xaml" />
                 <ResourceDictionary Source="Views/Products/MenuView.xaml" />
                 <ResourceDictionary Source="Views/Inventory/InventoryView.xaml" />
                 <ResourceDictionary Source="Views/Reports/ReportView.xaml" />

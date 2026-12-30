@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="MocCafe.csproj" />
+  <Project Path="Tests/MocCafe.Checks.csproj" />
 </Solution>

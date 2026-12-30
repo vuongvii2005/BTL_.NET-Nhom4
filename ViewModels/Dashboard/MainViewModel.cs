@@ -1,89 +1,131 @@
-﻿using System.Collections.ObjectModel;
+using System.Windows.Input;
+using MocCafe.Commands;
 using MocCafe.Helpers;
 using MocCafe.Models;
 using MocCafe.Repositories;
 using MocCafe.Services;
-using MocCafe.ViewModels.Inventory;
 using MocCafe.ViewModels.Orders;
-using MocCafe.ViewModels.Products;
 using MocCafe.ViewModels.Reports;
+using MocCafe.Views;
 
 namespace MocCafe.ViewModels.Dashboard;
 
 public sealed class MainViewModel : ObservableObject
 {
-    private readonly InventoryService _inventory;
-    private readonly PaymentService _payments;
+    private readonly ICatalogRepository _catalog;
+    private readonly ISalesRepository _sales;
+    private readonly CustomerRepository _members;
+    private string _customerSearch = "";
 
-    public MainViewModel() : this(DbConnection.OpenStore()) { }
-
-    private MainViewModel((ICatalogRepository Catalog, InventoryService Inventory, PaymentService Payments) store)
+    public MainViewModel(Session session, string? bin = null, string? account = null)
     {
-        var catalog = store.Catalog;
-        DataSourceLabel = catalog is MySqlCatalogRepository
-            ? "MySQL · Đơn hàng và kho"
-            : "Dữ liệu mẫu · Chỉ lưu trong phiên";
-        var menu = catalog.GetProducts();
-        var ingredients = catalog.GetIngredients();
-        var units = ingredients.ToDictionary(item => item.Name, item => item.Unit);
+        Session = session;
+        _catalog = new CatalogRepository(session);
+        _sales = new SalesRepository(session);
+        _members = new CustomerRepository(session);
+        Cashier = new CashierViewModel(_sales, Refresh, bin, account);
+        Report = new ReportViewModel(_sales);
+        var dialogs = new ManagementDialogs(session, _catalog, _sales, _members);
 
-        _inventory = store.Inventory;
-        _payments = store.Payments;
-        foreach (var receipt in _payments.Sales) AddTicket(receipt);
-        Cashier = new CashierViewModel(menu, _payments);
-        Cashier.Paid += OnPaid;
-
-        Recipes = menu.Select(product => new RecipeViewModel(product, units)).ToList();
-        Inventory = ReadInventory();
-        Report = new ReportViewModel(_payments.Sales);
+        ICommand Edit<T>(Func<T?, bool> show) where T : class =>
+            new RelayCommand(value => { if (show(value as T)) Refresh(); });
+        Employee = new RelayCommand(value =>
+        {
+            if (value is Employee e && e.Id == session.User.Id && Cashier.HasDrafts)
+                throw new InvalidOperationException("Cần xử lý các đơn tạm trước khi đổi tài khoản.");
+            if (!dialogs.Employee(value as Employee)) return;
+            if (value is Employee self && self.Id == session.User.Id) SignOut?.Invoke();
+            else Refresh();
+        });
+        ChangeShift = new RelayCommand(() =>
+        {
+            if (ActiveShift != null && Cashier.HasDrafts)
+                throw new InvalidOperationException("Vui lòng xử lý các đơn tạm trước khi đóng ca.");
+            if (dialogs.Shift(ActiveShift)) Refresh();
+        });
+        Table = Edit<CafeTable>(dialogs.Table);
+        Customer = Edit<Customer>(dialogs.Customer);
+        Promotion = Edit<Promotion>(dialogs.Promotion);
+        Supplier = Edit<Supplier>(dialogs.Supplier);
+        Ingredient = Edit<Ingredient>(dialogs.Ingredient);
+        Product = Edit<Product>(p => dialogs.Product(p, Catalog.Ingredients));
+        Topping = Edit<Topping>(t => dialogs.Topping(t, Catalog.Ingredients));
+        Ledger = new RelayCommand(item => dialogs.Ledger(Selected(item)));
+        ICommand Stock(MovementType type) => new RelayCommand(item =>
+        {
+            if (dialogs.AdjustStock(Selected(item), type)) Refresh();
+        });
+        Receive = Stock(MovementType.Receive);
+        Count = Stock(MovementType.Count);
+        Waste = Stock(MovementType.Waste);
+        Advance = new RelayCommand(value => { _sales.Advance((Ticket)value!); Refresh(); });
+        Reload = new RelayCommand(Refresh);
+        Refresh();
     }
 
-    public string DataSourceLabel { get; }
-    public DateTime StartedAt { get; } = DateTime.Now;
+    private static Ingredient Selected(object? item) => item as Ingredient
+        ?? throw new InvalidOperationException("Hãy chọn nguyên liệu trong bảng.");
+
+    public event Action? SignOut;
+    public Session Session { get; }
     public CashierViewModel Cashier { get; }
-    public ObservableCollection<ReceiptViewModel> Pending { get; } = new();
-    public ObservableCollection<ReceiptViewModel> History { get; } = new();
-    public IReadOnlyList<RecipeViewModel> Recipes { get; }
-    public IReadOnlyList<IngredientViewModel> Inventory { get; private set; }
-    public ReportViewModel Report { get; private set; }
-
-    private IReadOnlyList<IngredientViewModel> ReadInventory()
-        => _inventory.Ingredients.Select(item =>
-            new IngredientViewModel(item, _inventory.GetStock(item.Name))).ToList();
-
-    private void AddTicket(Receipt receipt)
+    public ReportViewModel Report { get; }
+    public Catalog Catalog { get; private set; } = new([], [], []);
+    public List<Supplier> Suppliers { get; private set; } = [];
+    public List<Employee> Employees { get; private set; } = [];
+    public List<Shift> Shifts { get; private set; } = [];
+    public List<Ticket> Pending { get; private set; } = [];
+    public Shift? ActiveShift => Shifts.FirstOrDefault(s => s.EmployeeId == Session.User.Id && s.Closed == null);
+    public string ShiftAction => ActiveShift == null ? "Mở ca" : "Kết ca";
+    public string ShiftLabel => !Session.CanSell ? "Quầy pha chế" : ActiveShift is { } s
+        ? $"Ca #{s.Id} · Mở lúc {s.Opened:HH:mm dd/MM}" : "Chưa mở ca";
+    public string Source => Session.IsDemo ? "Dùng thử · Không lưu khi thoát" : "MySQL";
+    public string CustomerSearch
     {
-        // Hàng chờ và lịch sử cùng theo dõi một phiếu.
-        var ticket = new ReceiptViewModel(receipt, Advance);
-        if (receipt.Status != OrderStatus.Delivered) Pending.Add(ticket);
-        History.Insert(0, ticket);
+        get => _customerSearch;
+        set { if (Set(ref _customerSearch, value)) Notify(nameof(Customers)); }
+    }
+    public IEnumerable<Customer> Customers => Cashier.Customers.Where(c =>
+        c.Name.Contains(CustomerSearch.Trim(), StringComparison.CurrentCultureIgnoreCase) ||
+        c.Phone.Contains(CustomerSearch.Trim()));
+
+    public ICommand Reload { get; }
+    public ICommand ChangeShift { get; }
+    public ICommand Employee { get; }
+    public ICommand Advance { get; }
+    public ICommand Table { get; }
+    public ICommand Customer { get; }
+    public ICommand Promotion { get; }
+    public ICommand Product { get; }
+    public ICommand Topping { get; }
+    public ICommand Supplier { get; }
+    public ICommand Ingredient { get; }
+    public ICommand Receive { get; }
+    public ICommand Count { get; }
+    public ICommand Waste { get; }
+    public ICommand Ledger { get; }
+
+    public void RefreshQueue()
+    {
+        Pending = _sales.Pending();
+        Notify(nameof(Pending));
     }
 
-    private void OnPaid(Receipt receipt)
+    private void Refresh()
     {
-        AddTicket(receipt);
-        Inventory = ReadInventory();
-        Report = new ReportViewModel(_payments.Sales);
-        Notify(nameof(Inventory));
-        Notify(nameof(Report));
-    }
-
-    private void Advance(ReceiptViewModel ticket)
-    {
-        try
+        Pending = _sales.Pending();
+        if (Session.CanSell)
         {
-            _payments.Advance(ticket.Receipt);
+            Shifts = Session.Shifts();
+            Catalog = _catalog.GetCatalog();
+            Cashier.Refresh(ActiveShift != null, Catalog, _members.Customers(), _members.Promotions());
+            Report.Refresh(Shifts);
         }
-        catch (InvalidOperationException ex)
+        if (Session.IsManager)
         {
-            System.Windows.MessageBox.Show(ex.Message, "Không cập nhật được đơn");
-            return;
+            Employees = Session.Employees();
+            Suppliers = _catalog.Suppliers();
         }
-        ticket.RefreshStatus();
-        if (ticket.Receipt.Status == OrderStatus.Delivered)
-        {
-            Pending.Remove(ticket);
-        }
+        Notify("");
     }
 }
-

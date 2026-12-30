@@ -1,189 +1,118 @@
-# Mộc Café — Cài đặt và chạy trên Windows
+# Mộc Café POS
 
-Mỗi thành viên dùng một database MySQL riêng trên máy mình. GitHub lưu mã nguồn và các script SQL. Đơn hàng, tồn kho và mật khẩu của từng máy không đồng bộ qua GitHub.
+Ứng dụng WPF cho một quán cà phê trên Windows, dùng .NET 8 và MySQL. Mỗi máy phát triển có thể dùng một database riêng. Git chỉ đồng bộ mã nguồn và script.
 
-**Đã cài xong?** Xem [Cách chạy hằng ngày](#cách-chạy-hằng-ngày).
+## Chạy thử ngay
 
-## 1. Cài công cụ
-
-| Công cụ | Cách cài |
-|---|---|
-| [Git for Windows](https://git-scm.com/install/windows) | Chạy bộ cài để dùng lệnh `git clone`. |
-| [.NET 8 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) | Chọn **SDK** cho Windows, thường là x64. Chỉ cài Runtime thì chưa đủ để build. |
-| [MySQL Community Server](https://dev.mysql.com/downloads/mysql/) | Dùng MySQL 8.0.18 trở lên, có thể chọn 8.4 LTS. Khi cấu hình, bật TCP/IP, dùng cổng `3306`, đặt mật khẩu `root` và chọn chạy dưới dạng Windows Service. |
-| [MySQL Workbench](https://dev.mysql.com/downloads/workbench/) | Dùng để chạy file SQL và quản lý bảng. Máy cần có MySQL Server đang chạy. |
-
-Mở PowerShell mới và kiểm tra công cụ đã cài.
-
-```powershell
-git --version
-dotnet --list-sdks
-Get-Service -Name 'MySQL*'
-```
-
-Nếu dịch vụ MySQL hiện `Stopped`, nhấn **Win + R**, nhập `services.msc`, tìm dịch vụ MySQL rồi chọn **Start**. Có thể đặt **Startup type → Automatic** để MySQL tự chạy khi bật máy.
-
-## 2. Tải mã nguồn từ GitHub
-
-Mở PowerShell tại thư mục muốn lưu dự án và chạy hai lệnh sau.
-
-```powershell
-git clone https://github.com/vuongvii2005/BTL_.NET-Nhom4.git MocCafe
-cd MocCafe
-```
-
-Các lệnh bên dưới chạy tại thư mục chứa `MocCafe.csproj`. Nếu đã có mã nguồn, chỉ cần mở PowerShell tại thư mục đó.
-
-## 3. Tạo database lần đầu
-
-1. Mở MySQL Workbench và chọn kết nối MySQL trên máy. Nếu chưa có, bấm **+** cạnh **MySQL Connections**, đặt tên tùy ý, nhập Hostname `127.0.0.1`, Port `3306`, Username `root`. Chọn **Test Connection**, nhập mật khẩu quản trị đã đặt khi cài Server, rồi lưu và mở kết nối.
-2. Trong cửa sổ SQL Editor, dùng **Ctrl + Shift + O** để mở file SQL. Nếu thấy **Open Model**, đóng hộp thoại đó và chọn **File → Open SQL Script**.
-3. Mở từng file theo thứ tự dưới đây. Bỏ chọn văn bản rồi nhấn **Ctrl + Shift + Enter** để chạy toàn bộ file. Kiểm tra **Action Output** trước khi chuyển sang file tiếp theo.
-
-| Thứ tự | File | Kết quả |
-|---|---|---|
-| 1 | [MySql.Schema.sql](Database/MySql.Schema.sql) | Tạo database `moccafe` và các bảng. |
-| 2 | [MySql.Seed.sql](Database/MySql.Seed.sql) | Nạp 6 món, 7 nguyên liệu, công thức và ca làm mặc định. **Chỉ chạy một lần khi các bảng còn trống.** |
-| 3 | [MySql.Grants.sql](Database/MySql.Grants.sql) | Tạo tài khoản `moccafe_app` và cấp quyền bán hàng, cập nhật kho. |
-
-**Ngay sau bước 3**, sao chép giá trị ở cột **generated password** trong **Result Grid** để dùng ở phần tiếp theo. Nếu tài khoản đã tồn tại, script giữ mật khẩu cũ. Không chạy `SqlServer.Schema.sql` khi dùng MySQL.
-
-## 4. Cấu hình kết nối
-
-Tạo file riêng trên máy nếu chưa có.
-
-```powershell
-if (!(Test-Path .\appsettings.Local.json)) {
-    Copy-Item .\appsettings.Local.example.json .\appsettings.Local.json
-}
-```
-
-Mở `appsettings.Local.json` cạnh `MocCafe.csproj`, thay nội dung giữa hai dấu ngoặc kép bằng mật khẩu của **moccafe_app** vừa nhận.
-
-```json
-{
-  "MySqlPassword": "DAN_MAT_KHAU_VAO_DAY"
-}
-```
-
-- Giữ `UseMySqlCatalog` là `true` trong `appsettings.json`. Mặc định ứng dụng dùng `127.0.0.1:3306`, database `moccafe` và user `moccafe_app`.
-- Nếu dùng cổng khác, sao chép cả mục `ConnectionStrings` từ `appsettings.json` sang `appsettings.Local.json` và sửa `Port` trong `MocCafe`. Thêm dấu phẩy giữa hai mục JSON.
-- Chỉ dùng `root` khi quản trị. Giữ mật khẩu trong `appsettings.Local.json` trên máy cá nhân. File này đã được thêm vào `.gitignore`.
-
-## 5. Build và chạy
+Cài [.NET 8 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) trên Windows và mở PowerShell trong thư mục chứa `MocCafe.csproj`.
 
 ```powershell
 dotnet restore MocCafe.csproj
+dotnet run --project MocCafe.csproj -- --demo
+```
+
+Chế độ này dùng SQLite trong bộ nhớ. Mỗi lần chạy có 6 món, 7 nguyên liệu, 6 bàn và 1 topping. Tạo tài khoản quản lý, chọn **Mở ca**, nhập tiền đầu ca và vào **Thu ngân**. Đăng xuất vẫn giữ dữ liệu trong phiên. Thoát ứng dụng sẽ xóa toàn bộ dữ liệu thử. Chế độ thử không đọc thông tin tài khoản ngân hàng.
+
+## Nâng cấp từ bản MySQL cũ
+
+1. Đóng các máy bán hàng và sao lưu database `moccafe` bằng MySQL Workbench → Server → Data Export. Chọn cả cấu trúc và dữ liệu.
+2. Mở kết nối quản trị. Dùng **Ctrl + Shift + O** mở [MySql.UpgradeV2.sql](Database/MySql.UpgradeV2.sql) và **Ctrl + Shift + Enter** để chạy toàn bộ. Kiểm tra Action Output trước khi tiếp tục.
+3. Chạy [MySql.Grants.sql](Database/MySql.Grants.sql) để cấp quyền cho các bảng mới. Script giữ mật khẩu của tài khoản `moccafe_app` đã tồn tại.
+4. Chạy [MySql.KiemTra.sql](Database/MySql.KiemTra.sql). Dòng phiên bản phải là 2 và hai truy vấn đối soát cuối trả về 0 dòng. Giữ nguyên `appsettings.Local.json` nếu kết nối cũ vẫn đúng.
+
+**Không chạy lại Seed trên máy có dữ liệu.** Script nâng cấp đóng ca mẫu cũ, giữ giá bán lịch sử, chuyển các dòng đã thu sang `ChiTietThu` và tạo công thức M/L từ định lượng cũ. Hóa đơn cũ chưa có giá vốn sẽ giữ giá trị trống. Không chạy ứng dụng v1 với database đã nâng cấp.
+
+Có thể chạy lại script nâng cấp đã hoàn tất. MySQL tự commit từng lệnh thay đổi cấu trúc. Nếu nâng cấp dừng giữa chừng, kiểm tra lỗi và phục hồi bản sao lưu trước khi chạy lại.
+
+## Cài MySQL trên máy mới
+
+Cài [MySQL Community Server](https://dev.mysql.com/downloads/mysql/) từ 8.0.18 và [MySQL Workbench](https://dev.mysql.com/downloads/workbench/). Kiểm tra dịch vụ bằng `Get-Service -Name 'MySQL*'`. Mặc định ứng dụng kết nối tới `127.0.0.1:3306`. Dùng tài khoản quản trị để chạy lần lượt từng file SQL.
+
+| Bước | File | Kết quả |
+|---|---|---|
+| 1 | [MySql.Schema.sql](Database/MySql.Schema.sql) | Tạo cấu trúc nền trên database mới |
+| 2 | [MySql.Seed.sql](Database/MySql.Seed.sql) | Nạp danh mục một lần khi các bảng còn trống |
+| 3 | [MySql.UpgradeV2.sql](Database/MySql.UpgradeV2.sql) | Tạo các bảng và ràng buộc V2 |
+| 4 | [MySql.Grants.sql](Database/MySql.Grants.sql) | Tạo tài khoản ứng dụng và cấp quyền |
+
+Sao chép mật khẩu trong cột **generated password** ở bước 4. Nếu tài khoản đã có, dùng mật khẩu cũ. File `SqlServer.Schema.sql` là bản tham khảo cũ.
+
+```powershell
+if (!(Test-Path -LiteralPath .\appsettings.Local.json)) {
+    Copy-Item -LiteralPath .\appsettings.Local.example.json -Destination .\appsettings.Local.json
+}
+```
+
+Điền mật khẩu vào `MySqlPassword` trong `appsettings.Local.json`. Dùng `moccafe_app` để bán hàng. Chỉ sử dụng tài khoản quản trị khi cài đặt hoặc nâng cấp. Nếu cần đổi host hoặc cổng, sao chép mục `ConnectionStrings` từ `appsettings.json` sang file local và chỉnh kết nối `MocCafe`. Giữ `UseMySqlCatalog` là `true`. Không commit mật khẩu, thông tin nhận tiền hoặc file local.
+
+## Chạy hằng ngày
+
+```powershell
 dotnet build MocCafe.csproj
 dotnet run --project MocCafe.csproj
 ```
 
-Kiểm tra góc trên bên phải có dòng **MySQL · Đơn hàng và kho**. Nếu thấy **Dữ liệu mẫu**, đơn chỉ lưu trong phiên. Kiểm tra kết nối trước khi bán hàng.
+Khi kết nối lỗi, ứng dụng đưa ra hai lựa chọn **Thử kết nối lại** và **Dùng thử riêng**. Kiểm tra chữ **MySQL** trước khi bán thật. Sau khi publish, đặt `appsettings.Local.json` cạnh file exe trên máy đích.
 
-Để kiểm tra dữ liệu, mở [MySql.KiemTra.sql](Database/MySql.KiemTra.sql) trong Workbench và chạy toàn bộ. Trên máy mới, danh sách có 6 món và chưa có hóa đơn. Nếu muốn thử quyền ghi, thanh toán một đơn rồi mở lại ứng dụng và xem **Hóa đơn**. Thao tác này sẽ lưu hóa đơn và trừ kho thật trên database của máy.
+### Tài khoản và ca
 
-## Cách chạy hằng ngày
+Lần đầu chủ quán tự tạo tài khoản quản lý với mật khẩu từ 8 đến 128 ký tự. Thực hiện bước này trước khi bàn giao máy cho nhân viên. Không có mật khẩu mặc định. Quản lý mở mục **Nhân viên** để tạo tài khoản, cấp vai trò, khóa hoặc đổi mật khẩu. Đóng ca của nhân viên trước khi sửa tài khoản.
 
-Đảm bảo dịch vụ MySQL đang chạy rồi mở PowerShell trong thư mục dự án.
+| Vai trò | Thao tác |
+|---|---|
+| Quản lý | Toàn bộ chức năng, báo cáo, giá vốn và phân quyền |
+| Thu ngân | Mở và kết ca của mình, bán hàng, phòng bàn, xem hàng chờ, hóa đơn của mình, khách hàng |
+| Pha chế | Xem hàng chờ và chuyển trạng thái chờ pha → đang pha → chờ giao → đã giao |
+
+Mỗi thu ngân có một ca mở. Đăng xuất không đóng ca. Tiền mặt dự kiến bằng tiền đầu ca cộng tiền bán hàng thu bằng tiền mặt sau giảm giá. Khoản chuyển khoản được đối soát riêng. Khi kết ca, nhập tiền đếm thực tế và ghi chú chênh lệch. Đơn chưa thu vẫn ở bàn và tính doanh thu vào ca nhận tiền.
+
+### Gọi món và thanh toán
+
+- **Mang đi** cho phép tạo nhiều đơn tạm. Các món chưa gửi chỉ nằm trong phiên đăng nhập. Chọn đồ uống để đổi cỡ, đường, đá, topping, ghi chú và số ly. Danh sách ước tính số ly M còn pha được sau khi trừ giỏ hiện tại. Mở từng món để xem mức tương ứng với tùy chọn thực tế.
+- **Phòng bàn** cho phép chọn bàn, gọi thêm và **Gửi pha chế** trước khi thu. Mỗi lượt gửi tạo một phiếu, lưu giá, giá vốn và trừ kho trong cùng giao dịch. Màn hình pha chế MySQL cập nhật mỗi 8 giây khi đang xem. Các màn hình khác có nút **Tải lại**.
+- **Chuyển / ghép** chuyển các món chưa thanh toán sang bàn khác. **Tách hóa đơn** cho phép thu một phần số ly của từng dòng. Gửi hết các món mới trước khi tách hoặc chuyển bàn. Khi đã thu hết, bàn tự trống. Thanh toán phần đã gửi không trừ kho lần hai.
+- **Thanh toán** có thể gửi món mới và thu tiền cùng lúc. Nhập tiền mặt để xem tiền thừa hoặc kiểm tra giao dịch chuyển khoản rồi xác nhận đã nhận tiền. Vào **Hóa đơn** để in phiếu hoặc chọn Microsoft Print to PDF nếu máy có hỗ trợ.
+- **Khách hàng** dùng số điện thoại duy nhất. Mỗi hóa đơn tích 1 điểm cho mỗi 10.000 đ thực thu, làm tròn xuống. Mỗi điểm dùng đổi 1.000 đ. Mỗi hóa đơn áp dụng tối đa một khuyến mãi còn hiệu lực và đủ mức tối thiểu. Hệ thống giảm theo phần trăm trước khi trừ điểm.
+
+Để hiện VietQR, điền BIN ngân hàng 6 chữ số và số tài khoản nhận tiền trong file local. Giữ nguyên các số 0 đầu và kiểm tra bằng ứng dụng ngân hàng trước khi sử dụng. Mã được tạo tại máy cho số tiền cuối cùng. Phần mềm chưa tự xác nhận giao dịch ngân hàng.
+
+```json
+{
+  "MySqlPassword": "MAT_KHAU_RIENG",
+  "VietQR": {
+    "Bin": "",
+    "Account": ""
+  }
+}
+```
+
+### Kho, thực đơn và báo cáo
+
+1. Trong **Kho nguyên liệu**, đặt giá vốn theo từng g, ml hoặc cái cho tồn đầu. Khi còn tồn nhưng chưa biết giá vốn, cần bổ sung trước khi nhập hàng. Tạo **Nhà cung cấp**, chọn nguyên liệu và ghi phiếu nhập để tính giá vốn bình quân. Kiểm kho ghi số lượng thực tế. Xuất hủy ghi số lượng bỏ đi. **Thẻ kho** hiển thị từng biến động.
+2. Trong **Thực đơn**, thêm hoặc sửa tên, nhóm, ảnh, giá và công thức cho từng cỡ. Tính cả cốc và lượng đường chuẩn. Nguyên liệu đánh dấu điều chỉnh theo % đường được làm tròn lên cho từng ly. Mỗi ly chọn được một topping trong danh sách đang bán.
+3. **Tổng quan** tổng hợp doanh thu theo ngày, ca, nhân viên, phương thức và món. Báo cáo mặc định là hôm nay, lọc tối đa 366 ngày. Số tiền từng món là trước giảm. Doanh thu và lãi gộp tính sau giảm. Nếu thiếu giá vốn của bất kỳ dòng nào, báo cáo giữ trống lãi gộp. Xuất CSV để mở bằng Excel, hoặc chọn **In / PDF**.
+
+### Kiểm thử
 
 ```powershell
-dotnet run --project MocCafe.csproj
+dotnet run --project Tests/MocCafe.Checks.csproj
 ```
 
-Không cần mở Workbench hay chạy lại các file SQL. Để xem bảng, vào **Schemas → moccafe → Tables**, nhấp phải vào bảng rồi chọn **Select Rows**. Mở lại ứng dụng sau khi sửa giá trong bảng `Mon`.
+Mặc định bộ kiểm tra dùng SQLite trong bộ nhớ. Để kiểm tra MySQL, chỉ định `MOCCAFE_TEST_DB` trỏ tới một schema thử mới có tiền tố `moccafe_test_`, đã chạy các script theo thứ tự trên với tên database và quyền riêng. Bộ kiểm tra tạo tài khoản, hóa đơn và biến động kho thật trên schema thử. Dùng schema mới cho mỗi lượt chạy.
 
-## Lỗi thường gặp
+### Lưu ý triển khai
 
-| Hiện tượng | Cách xử lý |
+- Quyền vai trò được kiểm tra trong ứng dụng. Đây là mô hình desktop kết nối MySQL trực tiếp bằng một tài khoản chung. Chỉ triển khai trên các máy và mạng tin cậy.
+- Khi gặp lỗi trong lúc thu, kiểm tra hóa đơn và thẻ kho trước khi thực hiện lại. Phiếu đã gửi được giữ trong lịch sử. Bản này chưa hỗ trợ hủy món đã gửi hay hoàn tiền.
+- Lỗi kết nối thường gặp gồm dịch vụ MySQL chưa chạy, sai mật khẩu, sai cổng hoặc chưa chạy đủ script nâng cấp và cấp quyền. Dùng [MySql.KiemTra.sql](Database/MySql.KiemTra.sql) để kiểm tra dữ liệu.
+
+## Cấu trúc
+
+| Thư mục | Trách nhiệm |
 |---|---|
-| Không tìm thấy `dotnet` | Cài .NET SDK rồi mở lại PowerShell. |
-| Không kết nối được máy chủ | Kiểm tra dịch vụ MySQL và cổng trong Workbench trùng với cấu hình ứng dụng. |
-| `1045 Access denied` | Xem tên user trong lỗi. Workbench dùng mật khẩu quản trị khi đăng nhập `root`. Ứng dụng dùng mật khẩu `moccafe_app`. |
-| `1146 Table doesn't exist` | Kiểm tra đã chạy thành công file Schema trên đúng máy chủ và đang dùng database `moccafe`. |
-| Thiếu quyền ghi khi thanh toán | Chạy lại file Grants bằng `root`, sau đó mở lại ứng dụng. |
-| `1062 Duplicate entry` khi nạp mẫu | Dừng chạy Seed và dùng file KiemTra để xem dữ liệu hiện có. |
-
-## Trước khi đẩy lên GitHub
-
-Chạy `git status --short` để kiểm tra danh sách file. Đưa `appsettings.json`, `appsettings.Local.example.json`, `.gitignore` và các script trong `Database/` lên GitHub. Không đưa `appsettings.Local.json`, `bin/`, `obj/` hoặc mật khẩu vào commit.
-
-
-## Cấu trúc dự án
-
-```text
-MocCafe/
-├── Commands/             # Lệnh giao diện
-│   └── RelayCommand.cs
-├── Database/             # Script tạo bảng và nạp dữ liệu mẫu
-│   ├── MySql.Schema.sql
-│   ├── MySql.Seed.sql
-│   ├── MySql.Grants.sql
-│   ├── MySql.KiemTra.sql
-│   └── SqlServer.Schema.sql
-├── Helpers/              # Tiện ích dùng chung
-│   ├── DbConnection.cs
-│   └── ObservableObject.cs
-├── Models/               # Đối tượng dữ liệu
-│   ├── Ingredient.cs
-│   ├── Order.cs
-│   ├── OrderLine.cs
-│   ├── OrderStatus.cs
-│   ├── Product.cs
-│   ├── ProductSales.cs
-│   ├── Receipt.cs
-│   ├── SalesReport.cs
-│   └── StockDeduction.cs
-├── Repositories/         # Truy xuất dữ liệu
-│   ├── ICatalogRepository.cs
-│   ├── ISalesRepository.cs
-│   ├── MySqlCatalogRepository.cs
-│   ├── MySqlSalesRepository.cs
-│   └── SampleCatalogRepository.cs
-├── Resources/            # Tài nguyên giao diện
-│   ├── Icons/            # Biểu tượng
-│   │   └── Brand.xaml
-│   ├── Images/           # Hình minh họa
-│   │   └── Drinks.xaml
-│   └── Styles/           # Định dạng dùng chung
-│       └── Controls.xaml
-├── Services/             # Nghiệp vụ bán hàng và kho
-│   ├── InventoryService.cs
-│   └── PaymentService.cs
-├── ViewModels/           # Dữ liệu và thao tác của từng màn hình
-│   ├── Auth/             # Dành cho đăng nhập
-│   ├── Dashboard/        # Điều phối dữ liệu giữa các màn hình
-│   │   └── MainViewModel.cs
-│   ├── Inventory/        # Theo dõi tồn kho
-│   │   └── IngredientViewModel.cs
-│   ├── Orders/           # Xử lý đơn hàng
-│   │   ├── CashierViewModel.cs
-│   │   └── ReceiptViewModel.cs
-│   ├── Products/         # Thực đơn và công thức
-│   │   └── RecipeViewModel.cs
-│   └── Reports/          # Tổng hợp doanh thu
-│       └── ReportViewModel.cs
-├── Views/                # Giao diện XAML
-│   ├── Auth/             # Dành cho đăng nhập
-│   ├── Dashboard/        # Tóm tắt bán hàng
-│   │   └── SessionSummary.xaml
-│   ├── Inventory/        # Kho nguyên liệu
-│   │   └── InventoryView.xaml
-│   ├── Orders/           # Thu ngân, hóa đơn và pha chế
-│   │   ├── CashierView.xaml
-│   │   ├── HistoryView.xaml
-│   │   └── KitchenView.xaml
-│   ├── Products/         # Thực đơn
-│   │   └── MenuView.xaml
-│   └── Reports/          # Báo cáo doanh thu
-│       └── ReportView.xaml
-├── .gitignore
-├── App.xaml
-├── appsettings.json
-├── appsettings.Local.example.json
-├── appsettings.Local.json
-├── MainWindow.xaml
-├── MocCafe.csproj
-├── MocCafe.slnx
-└── README.md
-```
-
+| `Models/` | Công thức, món, đơn, hóa đơn, khuyến mãi, báo cáo |
+| `Repositories/` | Truy vấn tham số hóa và giao dịch dùng chung cho MySQL và phiên thử |
+| `Services/` | Xác thực, ca làm, tính tiêu hao, giá vốn và VietQR |
+| `ViewModels/` | Trạng thái quầy, lệnh và bộ lọc |
+| `Views/`, `Resources/` | Giao diện WPF, biểu mẫu, in và xuất báo cáo |
+| `Database/`, `Tests/` | Cài đặt, nâng cấp và kiểm tra nghiệp vụ |

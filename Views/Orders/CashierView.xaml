@@ -3,143 +3,188 @@
     <DataTemplate x:Key="CashierView">
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="60*" />
-                <ColumnDefinition Width="40*" MinWidth="336" />
+                <ColumnDefinition Width="60*"/>
+                <ColumnDefinition Width="40*" MinWidth="326"/>
             </Grid.ColumnDefinitions>
-
-            <DockPanel Margin="0,0,24,0">
-                <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-                    <TextBlock Text="Số ly" VerticalAlignment="Center" Margin="0,0,10,0" />
-                    <TextBox Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}"
-                             Width="62" TextAlignment="Center" Margin="0,0,14,0" />
-                    <Button Content="Thêm vào đơn" Command="{Binding AddCommand}" Height="44" />
+            <DockPanel Margin="0,0,18,0">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                    <Button DockPanel.Dock="Right" Content="+ Đơn mang đi" Command="{Binding NewOrder}" Style="{StaticResource Secondary}"/>
+                    <TextBlock Text="Thu ngân" Style="{StaticResource Title}"/>
                 </DockPanel>
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                        <TextBlock Text="Chọn đồ uống" Style="{StaticResource Title}" />
-                        <ListBox x:Name="MenuList" ItemsSource="{Binding Menu}" SelectedItem="{Binding Product}"
-                                 Style="{StaticResource OptionList}" Margin="-3,13,-3,14">
-                            <ListBox.ItemsPanel>
-                                <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
-                            </ListBox.ItemsPanel>
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Margin="2,9,2,11">
-                                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Drink}" />
-                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,4,0,2" />
-                                        <TextBlock Text="{Binding Price, StringFormat={}{0:N0} đ}" FontSize="13" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="2*" />
-                                <ColumnDefinition Width="3*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="Cỡ ly (L +5.000 đ)" Style="{StaticResource Label}" />
-                                <ListBox ItemsSource="{Binding Sizes}" SelectedItem="{Binding Size}"
-                                         Style="{StaticResource OptionList}" Margin="-3" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1">
-                                <TextBlock Text="Mức đường" Style="{StaticResource Label}" />
-                                <ListBox ItemsSource="{Binding SugarLevels}" SelectedItem="{Binding Sugar}"
-                                         Style="{StaticResource OptionList}" Margin="-3">
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate><TextBlock Text="{Binding StringFormat={}{0}%}" /></DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
-                            </StackPanel>
-                        </Grid>
-                        <TextBlock Text="Lượng đá" Style="{StaticResource Label}" Margin="0,12,0,6" />
-                        <ListBox ItemsSource="{Binding IceLevels}" SelectedItem="{Binding Ice}"
-                                 Style="{StaticResource OptionList}" Margin="-3" />
-                        <CheckBox IsChecked="{Binding Pearls}" Content="Thêm trân châu (+5.000 đ/ly)"
-                                  Margin="0,16" VerticalContentAlignment="Center" />
-                    </StackPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <ComboBox DockPanel.Dock="Right" Width="124" ItemsSource="{Binding Groups}" SelectedItem="{Binding Group}"
+                              AutomationProperties.Name="Nhóm món" Margin="10,0,0,0"/>
+                    <TextBlock Text="Tìm món" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tìm món"/>
+                </DockPanel>
+                <TextBlock DockPanel.Dock="Bottom" Text="Số ly ước tính theo cỡ M, 100% đường, chưa thêm topping."
+                           TextWrapping="Wrap" Style="{StaticResource Label}" Margin="0,10,0,0"/>
+                <TextBlock DockPanel.Dock="Top" Text="Không tìm thấy món phù hợp." Foreground="{StaticResource Muted}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasItems, ElementName=MenuItems}" Value="False">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="-4,0,-4,0">
+                    <ItemsControl x:Name="MenuItems" ItemsSource="{Binding Menu}" VerticalAlignment="Top">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{StaticResource Rule}" BorderThickness="1" CornerRadius="8" Margin="4">
+                                    <Button Command="{Binding DataContext.Add, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding Product}" Background="White" Foreground="{StaticResource Ink}"
+                                            IsEnabled="{Binding CanMake}"
+                                            Padding="3,10" AutomationProperties.Name="{Binding Name}">
+                                        <StackPanel>
+                                            <ContentControl Content="{Binding}" Height="80">
+                                                <ContentControl.Style>
+                                                    <Style TargetType="ContentControl">
+                                                        <Setter Property="ContentTemplate">
+                                                            <Setter.Value>
+                                                                <DataTemplate>
+                                                                    <Image Source="{Binding Product.Image}" Stretch="UniformToFill" Height="80" Width="96"/>
+                                                                </DataTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Product.Image}" Value="{x:Null}">
+                                                                <Setter Property="ContentTemplate" Value="{StaticResource Drink}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </ContentControl.Style>
+                                            </ContentControl>
+                                            <TextBlock Text="{Binding Name}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,3"/>
+                                            <TextBlock Text="{Binding Product.Price, StringFormat={}{0:N0} đ}" TextAlignment="Center"
+                                                       Foreground="{StaticResource Accent}"/>
+                                            <TextBlock Text="{Binding Stock}" FontSize="12" FontWeight="Normal" TextAlignment="Center"
+                                                       TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </ScrollViewer>
             </DockPanel>
-
-            <Border Grid.Column="1" BorderBrush="{StaticResource Rule}" BorderThickness="1,0,0,0" Padding="22,0,0,0">
+            <Border Grid.Column="1" BorderBrush="{StaticResource Rule}" BorderThickness="1,0,0,0" Padding="18,0,0,0">
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding Cups, StringFormat={}{0} ly}"
-                                   VerticalAlignment="Center" Foreground="{StaticResource Muted}" />
-                        <TextBlock Text="Đơn hiện tại" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Takeaways}" MaxHeight="84" Margin="-3,0,0,12">
+                        <ItemsControl.Template>
+                            <ControlTemplate TargetType="ItemsControl">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto"><WrapPanel IsItemsHost="True"/></ScrollViewer>
+                            </ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding Name}" Style="{StaticResource Secondary}" Margin="3" CommandParameter="{Binding}"
+                                        Command="{Binding DataContext.Choose, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Content="Đóng đơn" Command="{Binding CloseDraft}" Style="{StaticResource Secondary}"
+                                Visibility="{Binding ExtraDraft, Converter={StaticResource Visible}}"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Cups, StringFormat={}{0} ly}" Margin="6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Current}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     </DockPanel>
-
                     <StackPanel DockPanel.Dock="Bottom">
-                        <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource Rule}" Padding="0,14">
-                            <DockPanel>
-                                <TextBlock Text="Tổng tiền" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding Total, StringFormat={}{0:N0} đ}" FontSize="26"
-                                           FontWeight="SemiBold" HorizontalAlignment="Right" />
-                            </DockPanel>
-                        </Border>
-                        <TextBlock Text="Tiền khách đưa (đồng)" Style="{StaticResource Label}" />
-                        <TextBox Text="{Binding Cash, UpdateSourceTrigger=PropertyChanged}" FontSize="16" TextAlignment="Right" />
-                        <UniformGrid Columns="4" Margin="-2,6,-2,0">
-                            <Button Content="Vừa đủ" Style="{StaticResource Secondary}" Margin="2"
-                                    Command="{Binding CashCommand}" CommandParameter="{Binding Total}" />
-                            <Button Content="50.000" Style="{StaticResource Secondary}" Margin="2"
-                                    Command="{Binding CashCommand}" CommandParameter="50000" />
-                            <Button Content="100.000" Style="{StaticResource Secondary}" Margin="2"
-                                    Command="{Binding CashCommand}" CommandParameter="100000" />
-                            <Button Content="200.000" Style="{StaticResource Secondary}" Margin="2"
-                                    Command="{Binding CashCommand}" CommandParameter="200000" />
-                        </UniformGrid>
-                        <TextBlock Text="{Binding ChangeText}" Foreground="{StaticResource Muted}" Margin="0,10,0,0" />
-                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" MinHeight="21" Margin="0,4,0,10" />
-                        <Button Content="Thanh toán tiền mặt" Command="{Binding PayCommand}" Height="44"
-                                Background="{StaticResource Accent}" IsEnabled="{Binding ElementName=Lines, Path=HasItems}" />
-                    </StackPanel>
-
-                    <Grid>
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Setter Property="Visibility" Value="Collapsed" />
+                        <TextBlock Text="Mở ca để gửi món và thanh toán." Foreground="#A33E16">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ElementName=Lines, Path=HasItems}" Value="False">
-                                            <Setter Property="Visibility" Value="Visible" />
+                                        <DataTrigger Binding="{Binding ShiftOpen}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </StackPanel.Style>
-                            <TextBlock Text="&#xE8EF;" FontFamily="Segoe MDL2 Assets" FontSize="34"
-                                       Foreground="#8B9B90" HorizontalAlignment="Center" Margin="0,0,0,12" />
-                            <TextBlock Text="Chưa có món trong đơn" TextAlignment="Center" FontWeight="SemiBold" />
-                            <TextBlock Text="Chọn đồ uống rồi bấm Thêm vào đơn." Margin="0,4,0,0"
-                                       FontSize="13" TextAlignment="Center" Foreground="{StaticResource Muted}" />
-                        </StackPanel>
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <ItemsControl x:Name="Lines" ItemsSource="{Binding Cart}">
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{StaticResource Accent}" Margin="0,6"/>
+                        <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource Rule}" Padding="0,12">
+                            <DockPanel>
+                                <TextBlock Text="Tạm tính" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Total, StringFormat={}{0:N0} đ}" FontSize="24"
+                                           FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                            </DockPanel>
+                        </Border>
+                        <UniformGrid Columns="2" Margin="-4,0,-4,10" Visibility="{Binding IsTable, Converter={StaticResource Visible}}">
+                            <Button Content="Chuyển / ghép" Command="{Binding Move}" Style="{StaticResource Action}" IsEnabled="{Binding CanSplit}"/>
+                            <Button Content="Tách hóa đơn" Command="{Binding Pay}" CommandParameter="split" Style="{StaticResource Action}" IsEnabled="{Binding CanSplit}"/>
+                        </UniformGrid>
+                        <Button Content="Gửi pha chế" Command="{Binding Send}" Height="42" Margin="0,0,0,8"
+                                Visibility="{Binding IsTable, Converter={StaticResource Visible}}" IsEnabled="{Binding CanSend}"/>
+                        <Button Content="Thanh toán" Command="{Binding Pay}" Height="44" Background="{StaticResource Accent}" IsEnabled="{Binding CanPay}"/>
+                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Chọn đồ uống để bắt đầu đơn." Foreground="{StaticResource Muted}" Margin="0,20">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasItems}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <ItemsControl ItemsSource="{Binding Served}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border Padding="0,10" BorderThickness="0,0,0,1" BorderBrush="{StaticResource Rule}">
-                                            <DockPanel>
-                                                <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="×" FontSize="17" Padding="8,2"
-                                                        ToolTip="Xóa dòng" Style="{StaticResource Secondary}" VerticalAlignment="Center"
-                                                        Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                        CommandParameter="{Binding}" />
-                                                <StackPanel>
-                                                    <DockPanel>
-                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Amount, StringFormat={}{0:N0} đ}" FontWeight="SemiBold" />
-                                                        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
-                                                            <Run Text="{Binding Quantity, Mode=OneWay}" /> × <Run Text="{Binding Name, Mode=OneWay}" />
-                                                        </TextBlock>
-                                                    </DockPanel>
-                                                    <TextBlock Text="{Binding Options}" TextWrapping="Wrap" FontSize="13"
-                                                               Margin="0,4,0,0" Foreground="{StaticResource Muted}" />
-                                                </StackPanel>
-                                            </DockPanel>
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Amount, StringFormat={}{0:N0} đ}" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding TicketId, StringFormat='Đã gửi · #{0}'}" Foreground="{StaticResource Accent}"/>
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            </StackPanel>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                        </ScrollViewer>
-                    </Grid>
+                            <ItemsControl ItemsSource="{Binding Cart}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="0,10" BorderThickness="0,0,0,1" BorderBrush="{StaticResource Rule}">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Amount, StringFormat={}{0:N0} đ}" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding Product.Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Options}" TextWrapping="Wrap" FontSize="13"
+                                                           Margin="0,4,0,8" Foreground="{StaticResource Muted}"/>
+                                                <StackPanel Orientation="Horizontal" Margin="-4,0,0,0">
+                                                    <Button Content="−" Style="{StaticResource Action}" ToolTip="Giảm số lượng" AutomationProperties.Name="Giảm số lượng"
+                                                            Command="{Binding DataContext.Minus, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                            CommandParameter="{Binding}"/>
+                                                    <TextBlock Text="{Binding Quantity}" VerticalAlignment="Center" Margin="6,0"/>
+                                                    <Button Content="+" Style="{StaticResource Action}" ToolTip="Tăng số lượng" AutomationProperties.Name="Tăng số lượng"
+                                                            Command="{Binding DataContext.Plus, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                            CommandParameter="{Binding}"/>
+                                                    <Button Content="Sửa" Style="{StaticResource Action}" ToolTip="Sửa món" AutomationProperties.Name="Sửa món"
+                                                            Command="{Binding DataContext.EditLine, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                            CommandParameter="{Binding}"/>
+                                                    <Button Content="Xóa" Style="{StaticResource Action}" ToolTip="Xóa món" AutomationProperties.Name="Xóa món"
+                                                            Command="{Binding DataContext.Remove, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                            CommandParameter="{Binding}"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
                 </DockPanel>
             </Border>
         </Grid>

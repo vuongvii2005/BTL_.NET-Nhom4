@@ -2,32 +2,51 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DataTemplate x:Key="InventoryView">
         <DockPanel>
-            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Title}" Margin="0,0,0,12" Text="Kho nguyên liệu" />
-            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="Kho được trừ khi thanh toán thành công." />
-            <DataGrid ItemsSource="{Binding}">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                <Button Content="Thêm nguyên liệu" Command="{Binding Ingredient}" DockPanel.Dock="Right"/>
+                <TextBlock Style="{StaticResource Title}" Text="Kho nguyên liệu"/>
+            </DockPanel>
+            <WrapPanel DockPanel.Dock="Top" Margin="-4,0,0,16">
+                <Button Content="Nhập hàng" Command="{Binding Receive}" Style="{StaticResource Action}"
+                        CommandParameter="{Binding SelectedItem, ElementName=Stock}"/>
+                <Button Content="Kiểm kho" Command="{Binding Count}" Style="{StaticResource Action}"
+                        CommandParameter="{Binding SelectedItem, ElementName=Stock}"/>
+                <Button Content="Xuất hủy" Command="{Binding Waste}" Style="{StaticResource Action}"
+                        CommandParameter="{Binding SelectedItem, ElementName=Stock}"/>
+                <Button Content="Thẻ kho" Command="{Binding Ledger}" Style="{StaticResource Action}"
+                        CommandParameter="{Binding SelectedItem, ElementName=Stock}"/>
+            </WrapPanel>
+            <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Label}" Margin="0,12,0,0" TextWrapping="Wrap"
+                       Text="Chọn một nguyên liệu để ghi phiếu. Giá vốn tính theo đơn vị cơ sở. Dấu — nghĩa là chưa có giá vốn."/>
+            <DataGrid ItemsSource="{Binding Catalog.Ingredients}" x:Name="Stock">
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsLow}" Value="True">
+                                <Setter Property="Foreground" Value="#A33E16"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.RowStyle>
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Nguyên liệu" Binding="{Binding Ingredient.Name}" Width="1.5*" />
-                    <DataGridTextColumn Header="Đơn vị" Binding="{Binding Ingredient.Unit}" Width=".8*" />
-                    <DataGridTextColumn Header="Đầu phiên" Binding="{Binding Ingredient.InitialStock}" Width="*"
-                                        HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}" />
-                    <DataGridTextColumn Header="Đã dùng" Binding="{Binding Used}" Width="*"
-                                        HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}" />
-                    <DataGridTextColumn Header="Còn lại" Binding="{Binding Remaining}" Width="*"
-                                        HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}" />
-                    <DataGridTextColumn Header="Ngưỡng" Binding="{Binding Ingredient.WarningLevel}" Width="*"
-                                        HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}" />
-                    <DataGridTextColumn Header="Tình trạng" Binding="{Binding Status}" Width="1.15*">
-                        <DataGridTextColumn.ElementStyle>
-                            <Style TargetType="TextBlock">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsLow}" Value="True">
-                                        <Setter Property="Foreground" Value="#A33E16" />
-                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Nguyên liệu" Binding="{Binding Name, TargetNullValue=—}" Width="1.6*"/>
+                    <DataGridTextColumn Header="Đơn vị" Binding="{Binding Unit, TargetNullValue=—}" Width="80"/>
+                    <DataGridTextColumn Header="Tồn kho" Binding="{Binding Stock, StringFormat={}{0:N0}, TargetNullValue=—}" Width="*"
+                                        HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
+                    <DataGridTextColumn Header="Ngưỡng" Binding="{Binding WarningLevel, StringFormat={}{0:N0}, TargetNullValue=—}" Width="*"
+                                        HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
+                    <DataGridTextColumn Header="Giá vốn (đ)" Binding="{Binding Cost, StringFormat={}{0:0.####}, TargetNullValue=—}" Width="1.2*"
+                                        HeaderStyle="{StaticResource NumberHeader}" ElementStyle="{StaticResource Number}"/>
+                    <DataGridTextColumn Header="Tình trạng" Binding="{Binding Status, TargetNullValue=—}" Width="*"/>
+                    <DataGridTemplateColumn Width="72">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Content="Sửa" Style="{StaticResource Secondary}" CommandParameter="{Binding}"
+                                        Command="{Binding DataContext.Ingredient, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                 </DataGrid.Columns>
             </DataGrid>
         </DockPanel>

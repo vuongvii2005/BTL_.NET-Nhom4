@@ -1,68 +1,132 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<Window x:Class="MocCafe.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="clr-namespace:MocCafe.ViewModels.Dashboard"
         Title="Mộc Café" Language="vi-VN" FontFamily="Segoe UI" FontSize="14"
-        Width="1220" Height="784" MinWidth="960" MinHeight="560"
+        Width="1280" Height="810" MinWidth="960" MinHeight="560"
         MaxWidth="{Binding Width, Source={x:Static SystemParameters.WorkArea}}"
         MaxHeight="{Binding Height, Source={x:Static SystemParameters.WorkArea}}"
         Background="#F1F4F1" Foreground="{StaticResource Ink}"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
-    <Window.DataContext>
-        <vm:MainViewModel />
-    </Window.DataContext>
-    <TabControl x:Name="Sections" TabStripPlacement="Left" Background="#F1F4F1" Foreground="{StaticResource Ink}">
-        <TabControl.Template>
-            <ControlTemplate TargetType="TabControl">
-                <Grid Background="{TemplateBinding Background}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="188" />
-                        <ColumnDefinition />
-                    </Grid.ColumnDefinitions>
-                    <DockPanel Margin="0,0,0,16">
-                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,15,0,28">
-                            <ContentControl ContentTemplate="{StaticResource CafeLogo}" />
-                            <TextBlock Text="Mộc Café" FontSize="20" FontWeight="Bold" Margin="8,2,0,0" />
+    <Grid Background="{Binding Background, RelativeSource={RelativeSource AncestorType=Window}}">
+        <ScrollViewer x:Name="LoginPanel" VerticalScrollBarVisibility="Auto">
+            <Border Width="412" Background="White" BorderThickness="1" BorderBrush="{StaticResource Rule}"
+                    CornerRadius="16" Padding="34" VerticalAlignment="Center" Margin="12">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,22">
+                        <ContentControl ContentTemplate="{StaticResource CafeLogo}" />
+                        <TextBlock Text="Mộc Café" FontSize="21" FontWeight="SemiBold" Margin="10,0,0,0" />
+                    </StackPanel>
+                    <StackPanel x:Name="LoginFields">
+                        <TextBlock x:Name="LoginTitle" Style="{StaticResource Title}" Margin="0,0,0,16" />
+                        <StackPanel x:Name="SetupFields">
+                            <TextBlock Text="Họ và tên" Style="{StaticResource Label}"/>
+                            <TextBox x:Name="FullName" AutomationProperties.Name="Họ và tên" MaxLength="100" Margin="0,0,0,14"/>
                         </StackPanel>
-                        <ContentControl DockPanel.Dock="Bottom" Content="{Binding}"
-                                        ContentTemplate="{StaticResource SessionSummary}" />
-                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
-                    </DockPanel>
-                    <Grid Grid.Column="1" Margin="0,0,8,8">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="48" />
-                            <RowDefinition />
-                        </Grid.RowDefinitions>
-                        <DockPanel Margin="8,0" VerticalAlignment="Center">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding DataSourceLabel}"
-                                       Foreground="{StaticResource Muted}" FontSize="13" />
-                            <TextBlock Text="{Binding StartedAt, StringFormat='Mở quầy lúc {0:HH:mm  ·  dd/MM/yyyy}'}"
-                                       Foreground="{StaticResource Muted}" FontSize="13" />
+                        <TextBlock Text="Tên đăng nhập" Style="{StaticResource Label}"/>
+                        <TextBox x:Name="Login" AutomationProperties.Name="Tên đăng nhập" MaxLength="50" Margin="0,0,0,14"/>
+                        <TextBlock Text="Mật khẩu · 8–128 ký tự" Style="{StaticResource Label}"/>
+                        <PasswordBox x:Name="Password" AutomationProperties.Name="Mật khẩu" MaxLength="128"/>
+                        <Button x:Name="LoginButton" Margin="0,22,0,0" Height="42" IsDefault="True" Click="SignIn"/>
+                    </StackPanel>
+                    <StackPanel x:Name="ConnectionError" Visibility="Collapsed">
+                        <TextBlock Text="Chưa kết nối được quầy" Style="{StaticResource Title}"/>
+                        <Button Click="Retry" Content="Thử kết nối lại" Margin="0,20,0,8"/>
+                        <Button Click="Demo" Style="{StaticResource Secondary}" Content="Dùng thử riêng · Không lưu dữ liệu"/>
+                    </StackPanel>
+                    <TextBlock x:Name="LoginMessage" Foreground="#A33E16" Margin="0,12,0,0" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="LoginSource" Style="{StaticResource Label}" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+        <TabControl x:Name="Sections" Visibility="Collapsed" TabStripPlacement="Left" Foreground="{StaticResource Ink}">
+            <TabControl.Template>
+                <ControlTemplate TargetType="TabControl">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="186"/>
+                            <ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                        <DockPanel Margin="0,0,0,12">
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,15,0,22">
+                                <ContentControl ContentTemplate="{StaticResource CafeLogo}"/>
+                                <TextBlock Text="Mộc Café" FontSize="20" FontWeight="Bold" Margin="8,2,0,0"/>
+                            </StackPanel>
+                            <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,0">
+                                <TextBlock Text="{Binding Session.User.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Session.User.RoleName}" Style="{StaticResource Label}" Margin="0,3,0,10"/>
+                                <Button Content="Đăng xuất" Style="{StaticResource Secondary}" Click="Logout"/>
+                            </StackPanel>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                            </ScrollViewer>
                         </DockPanel>
-                        <Border Grid.Row="1" Background="White" BorderBrush="{StaticResource Rule}"
-                                BorderThickness="1" CornerRadius="16" Padding="24">
-                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
-                        </Border>
+                        <Grid Grid.Column="1" Margin="0,0,8,8">
+                            <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition/></Grid.RowDefinitions>
+                            <DockPanel Margin="8,0" VerticalAlignment="Center">
+                                <Button Content="Tải lại" Command="{Binding Reload}" Click="ResumeQueue" DockPanel.Dock="Right" Style="{StaticResource Secondary}"/>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Source}" Margin="0,0,12,0"
+                                           Foreground="{StaticResource Muted}" VerticalAlignment="Center" FontSize="13"/>
+                                <TextBlock Text="{Binding ShiftLabel}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <Button Content="{Binding ShiftAction}" Command="{Binding ChangeShift}" Padding="10,6"
+                                        Visibility="{Binding Session.CanSell, Converter={StaticResource Visible}}"/>
+                                <TextBlock Text="{Binding Pending.Count, StringFormat='{}{0} đơn chưa giao'}"
+                                           Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                            </DockPanel>
+                            <Border Grid.Row="1" Background="White" BorderBrush="{StaticResource Rule}"
+                                    BorderThickness="1" CornerRadius="16" Padding="20">
+                                <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
+                            </Border>
+                        </Grid>
                     </Grid>
-                </Grid>
-            </ControlTemplate>
-        </TabControl.Template>
-        <TabItem Header="Thu ngân" Tag="&#xE7BF;">
-            <ContentControl Content="{Binding Cashier}" ContentTemplate="{StaticResource CashierView}" />
-        </TabItem>
-        <TabItem Header="Pha chế" Tag="&#xE823;">
-            <ContentControl Content="{Binding Pending}" ContentTemplate="{StaticResource KitchenView}" />
-        </TabItem>
-        <TabItem Header="Hóa đơn" Tag="&#xE8EF;">
-            <ContentControl Content="{Binding History}" ContentTemplate="{StaticResource HistoryView}" />
-        </TabItem>
-        <TabItem Header="Thực đơn" Tag="&#xE8FD;">
-            <ContentControl Content="{Binding Recipes}" ContentTemplate="{StaticResource MenuView}" />
-        </TabItem>
-        <TabItem Header="Kho nguyên liệu" Tag="&#xE7B8;">
-            <ContentControl Content="{Binding Inventory}" ContentTemplate="{StaticResource InventoryView}" />
-        </TabItem>
-        <TabItem Header="Doanh thu" Tag="&#xE9D2;">
-            <ContentControl Content="{Binding Report}" ContentTemplate="{StaticResource ReportView}" />
-        </TabItem>
-    </TabControl>
+                </ControlTemplate>
+            </TabControl.Template>
+            <TabItem x:Name="ReportTab" Header="Tổng quan" Tag="&#xE9D2;"
+                     Visibility="{Binding Session.IsManager, Converter={StaticResource Visible}}">
+                <ContentControl Content="{Binding Report}" ContentTemplate="{StaticResource ReportView}"/>
+            </TabItem>
+            <TabItem x:Name="CashierTab" Header="Thu ngân" Tag="&#xE7BF;"
+                     Visibility="{Binding Session.CanSell, Converter={StaticResource Visible}}">
+                <ContentControl Content="{Binding Cashier}" ContentTemplate="{StaticResource CashierView}"/>
+            </TabItem>
+            <TabItem Header="Phòng bàn" Tag="&#xE80A;"
+                     Visibility="{Binding Session.CanSell, Converter={StaticResource Visible}}">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource TablesView}"/>
+            </TabItem>
+            <TabItem x:Name="KitchenTab" Header="Pha chế" Tag="&#xE823;">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KitchenView}"/>
+            </TabItem>
+            <TabItem Header="Hóa đơn" Tag="&#xE8EF;"
+                     Visibility="{Binding Session.CanSell, Converter={StaticResource Visible}}">
+                <ContentControl Content="{Binding Report}" ContentTemplate="{StaticResource HistoryView}"/>
+            </TabItem>
+            <TabItem Header="Ca làm việc" Tag="&#xE787;"
+                     Visibility="{Binding Session.CanSell, Converter={StaticResource Visible}}">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ShiftView}"/>
+            </TabItem>
+            <TabItem Header="Thực đơn" Tag="&#xE8FD;"
+                     Visibility="{Binding Session.IsManager, Converter={StaticResource Visible}}">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource MenuView}"/>
+            </TabItem>
+            <TabItem Header="Kho nguyên liệu" Tag="&#xE7B8;"
+                     Visibility="{Binding Session.IsManager, Converter={StaticResource Visible}}">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource InventoryView}"/>
+            </TabItem>
+            <TabItem Header="Nhà cung cấp" Tag="&#xE821;"
+                     Visibility="{Binding Session.IsManager, Converter={StaticResource Visible}}">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SupplierView}"/>
+            </TabItem>
+            <TabItem Header="Khách hàng" Tag="&#xE716;"
+                     Visibility="{Binding Session.CanSell, Converter={StaticResource Visible}}">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CustomerView}"/>
+            </TabItem>
+            <TabItem Header="Khuyến mãi" Tag="&#xE8EC;"
+                     Visibility="{Binding Session.IsManager, Converter={StaticResource Visible}}">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PromotionView}"/>
+            </TabItem>
+            <TabItem Header="Nhân viên" Tag="&#xE77B;"
+                     Visibility="{Binding Session.IsManager, Converter={StaticResource Visible}}">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource EmployeeView}"/>
+            </TabItem>
+        </TabControl>
+    </Grid>
 </Window>

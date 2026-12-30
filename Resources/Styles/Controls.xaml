@@ -113,7 +113,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="Row" Background="Transparent" Margin="10,2" Padding="12,11" CornerRadius="7">
+                    <Border x:Name="Row" Background="Transparent" Margin="10,1" Padding="12,8" CornerRadius="7">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="17" Margin="0,1,12,0"
                                        VerticalAlignment="Center" Text="{TemplateBinding Tag}" />
@@ -125,7 +125,7 @@
                             <Setter TargetName="Row" Property="Background" Value="#E8ECE9" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Row" Property="Background" Value="#DDE5E0" />
+                            <Setter TargetName="Row" Property="Background" Value="#DFE5E1" />
                             <Setter TargetName="TitleText" Property="TextElement.FontWeight" Value="SemiBold" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -141,7 +141,7 @@
         <Setter Property="Background" Value="White" />
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
         <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource Rule}" />
-        <Setter Property="RowHeight" Value="52" />
+        <Setter Property="RowHeight" Value="44" />
         <Setter Property="ColumnWidth" Value="*" />
         <Setter Property="CellStyle">
             <Setter.Value>
@@ -179,5 +179,28 @@
     </Style>
     <Style x:Key="Number" TargetType="TextBlock">
         <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+    <BooleanToVisibilityConverter x:Key="Visible" />
+    <Style TargetType="ComboBox">
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Background" Value="White" />
+        <Setter Property="BorderBrush" Value="#BECBC4" />
+    </Style>
+    <Style TargetType="PasswordBox">
+        <Setter Property="Height" Value="38" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="BorderBrush" Value="#BECBC4" />
+    </Style>
+    <Style x:Key="Subhead" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+    <Style x:Key="Action" TargetType="Button" BasedOn="{StaticResource Secondary}">
+        <Setter Property="Margin" Value="4,0" />
+        <Setter Property="MinWidth" Value="34" />
     </Style>
 </ResourceDictionary>
